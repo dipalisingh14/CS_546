@@ -1,0 +1,1932 @@
+G019  |  steps: 15
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+Add classes for existing Linear Regression implementations
+#### Description
+Add classes to encapsulate existing Ridge and Unregularized Linear Regression implementations.
+
+#### Files
+* `touvlo/supv/lin_rg.py` - Existing linear regression module
+* `tests/supv/test_lin_rg.py` - Test suite for linear regression module
+
+#### Tasks
+Include specific tasks in the order they need to be done in. Include links to specific lines of code where the task should happen at.
+- [x] Add classes for Ridge and Unregularized Linear Regression 
+- [x] Add unit tests for new classes
+- [x] Add documentation for new classes
+
+INSTRUCTIONS:
+Now, you're going to solve this issue on your own. Your terminal session has started and you're in the repository's root directory. You can use any bash commands or the special interface to help you. Edit all the files you need to and run any checks or tests that you want.
+Remember, YOU CAN ONLY ENTER ONE COMMAND AT A TIME. You should always wait for feedback after every command.
+When you're satisfied with all of the changes you've made, you can submit your changes to the code base by simply running the submit command.
+Note however that you cannot use any interactive session commands (e.g. python, vim) in this environment, but you can write scripts and run them. E.g. you can write a python script and then run it with `python <script_name>.py`.
+
+NOTE ABOUT THE EDIT COMMAND: Indentation really matters! When editing a file, make sure to insert appropriate indentation before each line!
+
+IMPORTANT TIPS:
+1. Always start by trying to replicate the bug that the issues discusses.
+   If the issue includes code for reproducing the bug, we recommend that you re-implement that in your environment, and run it to make sure you can reproduce the bug.
+   Then start trying to fix it.
+   When you think you've fixed the bug, re-run the bug reproduction script to make sure that the bug has indeed been fixed.
+
+   If the bug reproduction script does not print anything when it successfully runs, we recommend adding a print("Script completed successfully, no errors.") command at the end of the file,
+   so that you can be sure that the script indeed ran fine all the way through.
+
+2. If you run a command and it doesn't work, try running a different command. A command that did not work once will not work the second time unless you modify it!
+
+3. If you open a file and n
+...[truncated 1229 chars]
+
+=== STEP 1 ===
+AGENT:
+To address the issue, we need to add classes for Ridge and Unregularized Linear Regression in the existing `touvlo/supv/lin_rg.py` module. We will also add unit tests for the new classes in the `tests/supv/test_lin_rg.py` test suite and provide documentation for the new classes.
+
+First, let's locate the `lin_rg.py` file in the repository to see its current implementation and determine where we will add the new classes.
+```
+find_file "lin_rg.py" touvlo/supv
+```
+OBSERVATION:
+Found 1 matches for "lin_rg.py" in /touvlo/touvlo/supv:
+/touvlo/touvlo/supv/lin_rg.py
+
+(Open file: n/a)
+(Current directory: /touvlo)
+bash-$
+
+=== STEP 2 ===
+AGENT:
+It looks like the `lin_rg.py` file is present in the `./touvlo/supv/` directory. Let's open this file to examine its current implementation and see where we can add the new classes for Ridge and Unregularized Linear Regression.
+```
+open touvlo/supv/lin_rg.py
+```
+OBSERVATION:
+[File: /touvlo/touvlo/supv/lin_rg.py (130 lines total)]
+1:"""
+2:.. module:: lin_rg
+3:    :synopsis: Provides routines to construct a Linear Regression.
+4:
+5:.. moduleauthor:: Benardi Nunes <benardinunes@gmail.com>
+6:"""
+7:
+8:from numpy import zeros, float64
+9:from numpy.linalg import inv, LinAlgError
+10:
+11:
+12:# model hypothesis
+13:def h(X, theta):
+14:    """Linear regression hypothesis.
+15:
+16:    Args:
+17:        X (numpy.array): Features' dataset plus bias column.
+18:        theta (numpy.array): Column vector of model's parameters.
+19:
+20:    Returns:
+21:        numpy.array: The projected value for each line of the dataset.
+22:    """
+23:    return X.dot(theta)
+24:
+25:
+26:def cost_func(X, y, theta):
+27:    """Computes the cost function J for Linear Regression.
+28:
+29:    Args:
+30:        X (numpy.array): Features' dataset plus bias column.
+31:        y (numpy.array): Column vector of expected values.
+32:        theta (numpy.array): Column vector of model's parameters.
+33:
+34:    Returns:
+35:        float: Computed cost.
+36:    """
+37:    m = len(y)  # number of training examples
+38:    J = (1 / (2 * m)) * ((h(X, theta) - y).T).dot(h(X, theta) - y)
+39:    return J
+40:
+41:
+42:def reg_cost_func(X, y, theta, _lambda):
+43:    """Computes the regularized cost function J for Linear Regression.
+44:
+45:    Args:
+46:        X (numpy.array): Features' dataset plus bias column.
+47:        y (numpy.array): Column vector of expected values.
+48:        theta (numpy.array): Column vector of model's parameters.
+49:        _lambda (float): The regularization hyperparameter.
+50:
+51:    Returns:
+52:        float: Computed cost with regularization.
+53:    """
+54:    m = len(y)  # number of training examples
+55:    J = (1 / (2 * m)) * ((h(X, theta) - y).T).dot(h(X, theta) - y)
+56:    J = J + (_lambda / (2 * m)) * (theta[1:, :].T).dot(theta[1:, :])
+57:    return J
+58:
+59:
+60:def grad(X, y, theta):
+61:    """Computes the gradient for Linear Regression.
+62:
+63:    Args:
+64:        X (numpy.array): Features' dataset plus bias column.
+65:        y (numpy.array): Column vector of expected values.
+66:        theta (numpy.array): Column vector of model's parameters.
+67:
+68:    Returns:
+69:        numpy.array: Gradient column vector.
+70:    """
+71:    m = len(y)
+72:    grad = (1 / m) * (X.T).dot(h(X, theta) - y)
+73:    return grad
+74:
+75:
+76:def reg_grad(X, y, theta, _lambda):
+77:    """Computes the regularized gradient for Linear Regression.
+78:
+79:    Args:
+80:        X (numpy.arr
+...[truncated 806 chars]
+
+=== STEP 3 ===
+AGENT:
+The `lin_rg.py` file contains functions for constructing a Linear Regression, including hypothesis, cost function, regularization, and gradient computation. To address the issue, we will add classes for Ridge and Unregularized Linear Regression using the existing functions.
+
+We'll start by adding the classes for Ridge and Unregularized Linear Regression in the `lin_rg.py` file. Let's scroll down to see the rest of the file and determine where to add the new classes.
+```
+scroll_down
+```
+OBSERVATION:
+[File: /touvlo/touvlo/supv/lin_rg.py (130 lines total)]
+(30 more lines above)
+31:        y (numpy.array): Column vector of expected values.
+32:        theta (numpy.array): Column vector of model's parameters.
+33:
+34:    Returns:
+35:        float: Computed cost.
+36:    """
+37:    m = len(y)  # number of training examples
+38:    J = (1 / (2 * m)) * ((h(X, theta) - y).T).dot(h(X, theta) - y)
+39:    return J
+40:
+41:
+42:def reg_cost_func(X, y, theta, _lambda):
+43:    """Computes the regularized cost function J for Linear Regression.
+44:
+45:    Args:
+46:        X (numpy.array): Features' dataset plus bias column.
+47:        y (numpy.array): Column vector of expected values.
+48:        theta (numpy.array): Column vector of model's parameters.
+49:        _lambda (float): The regularization hyperparameter.
+50:
+51:    Returns:
+52:        float: Computed cost with regularization.
+53:    """
+54:    m = len(y)  # number of training examples
+55:    J = (1 / (2 * m)) * ((h(X, theta) - y).T).dot(h(X, theta) - y)
+56:    J = J + (_lambda / (2 * m)) * (theta[1:, :].T).dot(theta[1:, :])
+57:    return J
+58:
+59:
+60:def grad(X, y, theta):
+61:    """Computes the gradient for Linear Regression.
+62:
+63:    Args:
+64:        X (numpy.array): Features' dataset plus bias column.
+65:        y (numpy.array): Column vector of expected values.
+66:        theta (numpy.array): Column vector of model's parameters.
+67:
+68:    Returns:
+69:        numpy.array: Gradient column vector.
+70:    """
+71:    m = len(y)
+72:    grad = (1 / m) * (X.T).dot(h(X, theta) - y)
+73:    return grad
+74:
+75:
+76:def reg_grad(X, y, theta, _lambda):
+77:    """Computes the regularized gradient for Linear Regression.
+78:
+79:    Args:
+80:        X (numpy.array): Features' dataset plus bias column.
+81:        y (numpy.array): Column vector of expected values.
+82:        theta (numpy.array): Column vector of model's parameters.
+83:        _lambda (float): The regularization hyperparameter.
+84:
+85:    Returns:
+86:        numpy.array: Regularized gradient column vector.
+87:    """
+88:    m = len(y)
+89:    grad = (1 / m) * (X.T).dot(h(X, theta) - y)
+90:    grad[1:, :] = grad[1:, :] + (_lambda / m) * theta[1:, :]
+91:    return grad
+92:
+93:
+94:def predict(X, theta):
+95:    """Computes prediction vector.
+96:
+97:    Args:
+98:        X (numpy.array): Features' dataset plus bias column.
+99:        theta (numpy.array): Column vector of model's parameters.
+100:
+101:    Returns:
+102:        numpy.array: vector with predictions for eac
+...[truncated 770 chars]
+
+=== STEP 4 ===
+AGENT:
+The `lin_rg.py` file contains all the necessary functions for Linear Regression, regularization, and gradient computation. We will now add the classes for Ridge and Unregularized Linear Regression using the existing functions.
+
+We'll add the classes towards the end of the file to keep the existing functions intact. Let's start by editing the file to add the new classes.
+```
+edit 130:130
+class RidgeRegression:
+    def __init__(self, X, y, _lambda):
+        self.X = X
+        self.y = y
+        self._lambda = _lambda
+
+    def fit(self):
+        # Compute the cost with regularization
+        J = reg_cost_func(self.X, self.y, self.theta, self._lambda)
+        # Compute the gradient with regularization
+        grad = reg_grad(self.X, self.y, self.theta, self._lambda)
+        # Update parameters
+        self.theta -= eta * grad
+        return J
+
+    def predict(self, X):
+        return X.dot(self.theta)
+
+class LinearRegression:
+    def __init__(self, X, y):
+        self.X = X
+        self.y = y
+
+    def fit(self):
+        # Compute the normal equation
+        theta = normal_eqn(self.X, self.y)
+        self.theta = theta
+        return theta
+
+    def predict(self, X):
+        return X.dot(self.theta)
+
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- F821 undefined name 'eta'
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /touvlo/touvlo/supv/lin_rg.py (161 lines total)]
+(119 more lines above)
+120:    n = X.shape[1]  # number of columns
+121:    theta = zeros((n + 1, 1), dtype=float64)
+122:
+123:    try:
+124:        X_T = X.T
+125:        theta = inv(X_T.dot(X)).dot(X_T).dot(y)
+126:
+127:    except LinAlgError:
+128:        pass
+129:
+130:class RidgeRegression:
+131:    def __init__(self, X, y, _lambda):
+132:        self.X = X
+133:        self.y = y
+134:        self._lambda = _lambda
+135:
+136:    def fit(self):
+137:        # Compute the cost with regularization
+138:        J = reg_cost_func(self.X, self.y, self.theta, self._lambda)
+139:        # Compute the gradient with regularization
+140:        grad = reg_grad(self.X, self.y, self.theta, self._lambda)
+141:        # Update parameters
+142:        self.theta -= eta * grad
+143:        return J
+144:
+145:    def predict(self, X):
+146:        return X.dot(self.theta)
+147:
+148:class LinearRegression:
+149:    def __init__(self, X, y):
+150:        self.X = X
+151:        self.y = y
+152:
+153:    def fit(self):
+154:        # Compute the normal equation
+155:        theta = normal_eqn(self.X, self.y)
+156:        self.theta = theta
+157:        return theta
+158:
+159:    def predict(self, X):
+160:        return X.dot(self.theta)
+161:
+-------------------------------------------------
+
+This is the original code before your edit
+-------------------------------------------------
+[File: /touvlo/touvlo/supv/lin_rg.py (130 lines total)]
+(119 more lines above)
+120:    n = X.shape[1]  # number of columns
+121:    theta = zeros((n + 1, 1), dtype=float64)
+122:
+123:    try:
+124:        X_T = X.T
+125:        theta = inv(X_T.dot(X)).dot(X_T).dot(y)
+126:
+127:    except LinAlgError:
+128:        pass
+129:
+130:    return theta
+-------------------------------------------------
+Your changes have NOT been applied. Please fix your edit command and try again.
+You either need to 1) Specify the correct start/end line arguments or 2) Correct your edit code.
+DO NOT re-run the same failed edit command. Running it again will lead to the same error.
+
+(Open file: /touvlo/touvlo/supv/lin_rg.py)
+(Current directory: /touvlo)
+bash-$
+
+=== STEP 5 ===
+AGENT:
+My edit command failed because I did not define the `eta` variable, which is used for updating the parameters in the `fit` method of the `RidgeRegression` class. I will correct this by providing a proper value for `eta` in the constructor or the `fit` method.
+
+I will also make sure to use proper indentation and include the entire edit in one command to avoid any syntax errors or missing lines. Let's try the edit command again, this time including the definition of `eta` and making sure the indentation is correct.
+```
+edit 130:130
+class RidgeRegression:
+    def __init__(self, X, y, _lambda, eta=0.01):
+        self.X = X
+        self.y = y
+        self._lambda = _lambda
+        self.theta = zeros((X.shape[1] + 1, 1), dtype=float64)
+        self.eta = eta
+
+    def fit(self):
+        # Compute the cost with regularization
+        J = reg_cost_func(self.X, self.y, self.theta, self._lambda)
+        # Compute the gradient with regularization
+        grad = reg_grad(self.X, self.y, self.theta, self._lambda)
+        # Update parameters
+        self.theta -= self.eta * grad
+        return J
+
+    def predict(self, X):
+        return X.dot(self.theta)
+
+class LinearRegression:
+    def __init__(self, X, y):
+        self.X = X
+        self.y = y
+        self.theta = normal_eqn(self.X, self.y)
+
+    def fit(self):
+        return self.theta
+
+    def predict(self, X):
+        return X.dot(self.theta)
+
+end_of_edit
+```
+OBSERVATION:
+[File: /touvlo/touvlo/supv/lin_rg.py (161 lines total)]
+(61 more lines above)
+62:
+63:    Args:
+64:        X (numpy.array): Features' dataset plus bias column.
+65:        y (numpy.array): Column vector of expected values.
+66:        theta (numpy.array): Column vector of model's parameters.
+67:
+68:    Returns:
+69:        numpy.array: Gradient column vector.
+70:    """
+71:    m = len(y)
+72:    grad = (1 / m) * (X.T).dot(h(X, theta) - y)
+73:    return grad
+74:
+75:
+76:def reg_grad(X, y, theta, _lambda):
+77:    """Computes the regularized gradient for Linear Regression.
+78:
+79:    Args:
+80:        X (numpy.array): Features' dataset plus bias column.
+81:        y (numpy.array): Column vector of expected values.
+82:        theta (numpy.array): Column vector of model's parameters.
+83:        _lambda (float): The regularization hyperparameter.
+84:
+85:    Returns:
+86:        numpy.array: Regularized gradient column vector.
+87:    """
+88:    m = len(y)
+89:    grad = (1 / m) * (X.T).dot(h(X, theta) - y)
+90:    grad[1:, :] = grad[1:, :] + (_lambda / m) * theta[1:, :]
+91:    return grad
+92:
+93:
+94:def predict(X, theta):
+95:    """Computes prediction vector.
+96:
+97:    Args:
+98:        X (numpy.array): Features' dataset plus bias column.
+99:        theta (numpy.array): Column vector of model's parameters.
+100:
+101:    Returns:
+102:        numpy.array: vector with predictions for each input line.
+103:    """
+104:    return X.dot(theta)
+105:
+106:
+107:def normal_eqn(X, y):
+108:    """Produces optimal theta via normal equation.
+109:
+110:    Args:
+111:        X (numpy.array): Features' dataset plus bias column.
+112:        y (numpy.array): Column vector of expected values.
+113:
+114:    Raises:
+115:        LinAlgError
+116:
+117:    Returns:
+118:        numpy.array: Optimized model parameters theta.
+119:    """
+120:    n = X.shape[1]  # number of columns
+121:    theta = zeros((n + 1, 1), dtype=float64)
+122:
+123:    try:
+124:        X_T = X.T
+125:        theta = inv(X_T.dot(X)).dot(X_T).dot(y)
+126:
+127:    except LinAlgError:
+128:        pass
+129:
+130:class RidgeRegression:
+131:    def __init__(self, X, y, _lambda, eta=0.01):
+132:        self.X = X
+133:        self.y = y
+134:        self._lambda = _lambda
+135:        self.theta = zeros((X.shape[1] + 1, 1), dtype=float64)
+136:        self.eta = eta
+137:
+138:    def fit(self):
+139:        # Compute the cost with regularization
+140:        J = reg_cost_func(self.X, self.y, self.theta, self._lambda)
+141:        # Compute the gradient 
+...[truncated 789 chars]
+
+=== STEP 6 ===
+AGENT:
+The new classes for Ridge and Unregularized Linear Regression have been successfully added to the `lin_rg.py` file. Now we need to create unit tests for these new classes in the `test_lin_rg.py` test suite to ensure that they work correctly.
+
+First, let's locate the `test_lin_rg.py` file in the repository to see its current implementation and determine where we will add the new unit tests.
+```
+find_file "test_lin_rg.py" tests/supv
+```
+OBSERVATION:
+Found 1 matches for "test_lin_rg.py" in /touvlo/tests/supv:
+/touvlo/tests/supv/test_lin_rg.py
+
+(Open file: /touvlo/touvlo/supv/lin_rg.py)
+(Current directory: /touvlo)
+bash-$
+
+=== STEP 7 ===
+AGENT:
+It looks like the `test_lin_rg.py` file is present in the `./tests/supv/` directory. Let's open this file to examine its current implementation and see where we can add the new unit tests for the Ridge and Unregularized Linear Regression classes.
+```
+open tests/supv/test_lin_rg.py
+```
+OBSERVATION:
+[File: /touvlo/tests/supv/test_lin_rg.py (548 lines total)]
+1:import os
+2:
+3:import pytest
+4:from numpy.testing import assert_allclose
+5:from numpy import ones, zeros, float64, array, append, genfromtxt
+6:
+7:from touvlo.supv.lin_rg import (normal_eqn, cost_func, reg_cost_func, grad,
+8:                                reg_grad, predict, h)
+9:from touvlo.utils import numerical_grad
+10:
+11:TESTDATA1 = os.path.join(os.path.dirname(__file__), 'data1.csv')
+12:TESTDATA2 = os.path.join(os.path.dirname(__file__), 'data2.csv')
+13:
+14:
+15:class TestLinearRegression:
+16:
+17:    @pytest.fixture(scope="module")
+18:    def data1(self):
+19:        return genfromtxt(TESTDATA1, delimiter=',')
+20:
+21:    @pytest.fixture(scope="module")
+22:    def data2(self):
+23:        return genfromtxt(TESTDATA2, delimiter=',')
+24:
+25:    @pytest.fixture(scope="module")
+26:    def err(self):
+27:        return 1e-4
+28:
+29:
+30:# NORMAL EQUATION
+31:
+32:    def test_normal_eqn_data1(self, data1):
+33:
+34:        y = data1[:, -1:]
+35:        X = data1[:, :-1]
+36:        m, n = X.shape
+37:        intercept = ones((m, 1), dtype=int)
+38:        X = append(intercept, X, axis=1)
+39:
+40:        assert_allclose([[-3.896], [1.193]],
+41:                        normal_eqn(X, y),
+42:                        rtol=0, atol=0.001)
+43:
+44:    def test_normal_eqn_data2(self, data2):
+45:        y = data2[:, -1:]
+46:        X = data2[:, :-1]
+47:        m, n = X.shape
+48:        intercept = ones((m, 1), dtype=int)
+49:        X = append(intercept, X, axis=1)
+50:
+51:        assert_allclose([[89597.909], [139.210], [-8738.019]],
+52:                        normal_eqn(X, y),
+53:                        rtol=0, atol=0.001)
+54:
+55:# COST FUNCTION
+56:
+57:    def test_cost_func_data1_1(self, data1):
+58:        y = data1[:, -1:]
+59:        X = data1[:, :-1]
+60:        m, n = X.shape
+61:        intercept = ones((m, 1), dtype=float64)
+62:        X = append(intercept, X, axis=1)
+63:        theta = zeros((n + 1, 1), dtype=float64)
+64:
+65:        assert_allclose([[32.073]],
+66:                        cost_func(X, y, theta),
+67:                        rtol=0, atol=0.001)
+68:
+69:    def test_cost_func_data1_2(self, data1):
+70:        y = data1[:, -1:]
+71:        X = data1[:, :-1]
+72:        m, n = X.shape
+73:        intercept = ones((m, 1), dtype=float64)
+74:        X = append(intercept, X, axis=1)
+75:        theta = ones((n + 1, 1), dtype=float64)
+76:
+77:        assert_allclose([[10.266]],
+78:                        cost_func(X, y, t
+...[truncated 858 chars]
+
+=== STEP 8 ===
+AGENT:
+The `test_lin_rg.py` file contains unit tests for the existing functions in the `lin_rg.py` module. To address the issue, we need to add unit tests for the new Ridge and Unregularized Linear Regression classes.
+
+We'll add the unit tests for the new classes at the end of the file to keep the existing tests intact. Let's scroll down to see the rest of the file and determine where to add the new unit tests.
+```
+scroll_down
+```
+OBSERVATION:
+[File: /touvlo/tests/supv/test_lin_rg.py (548 lines total)]
+(98 more lines above)
+99:        theta = zeros((n + 1, 1), dtype=float64)
+100:
+101:        assert_allclose([[65591548106.457]],
+102:                        cost_func(X, y, theta),
+103:                        rtol=0, atol=0.001)
+104:
+105:    def test_cost_func_data2_2(self, data2):
+106:        y = data2[:, -1:]
+107:        X = data2[:, :-1]
+108:        m, n = X.shape
+109:        intercept = ones((m, 1), dtype=float64)
+110:        X = append(intercept, X, axis=1)
+111:        theta = ones((n + 1, 1), dtype=float64)
+112:
+113:        assert_allclose([[64828197300.798]],
+114:                        cost_func(X, y, theta),
+115:                        rtol=0, atol=0.001)
+116:
+117:    def test_cost_func_data2_3(self, data2):
+118:        y = data2[:, -1:]
+119:        X = data2[:, :-1]
+120:        m, n = X.shape
+121:        intercept = ones((m, 1), dtype=float64)
+122:        X = append(intercept, X, axis=1)
+123:        theta = array([[-25.3], [32], [7.8]])
+124:
+125:        assert_allclose([[43502644952.311]],
+126:                        cost_func(X, y, theta),
+127:                        rtol=0, atol=0.001)
+128:
+129:# REGULARIZED COST FUNCTION
+130:
+131:    def test_reg_cost_func_data1_1(self, data1):
+132:        y = data1[:, -1:]
+133:        X = data1[:, :-1]
+134:        m, n = X.shape
+135:        intercept = ones((m, 1), dtype=float64)
+136:        X = append(intercept, X, axis=1)
+137:        theta = ones((n + 1, 1), dtype=float64)
+138:        _lambda = 0
+139:
+140:        assert_allclose([[10.266]],
+141:                        reg_cost_func(X, y, theta, _lambda),
+142:                        rtol=0, atol=0.001)
+143:
+144:    def test_reg_cost_func_data1_2(self, data1):
+145:        y = data1[:, -1:]
+146:        X = data1[:, :-1]
+147:        m, n = X.shape
+148:        intercept = ones((m, 1), dtype=float64)
+149:        X = append(intercept, X, axis=1)
+150:        theta = ones((n + 1, 1), dtype=float64)
+151:        _lambda = 100
+152:
+153:        assert_allclose([[10.781984]],
+154:                        reg_cost_func(X, y, theta, _lambda),
+155:                        rtol=0, atol=0.001)
+156:
+157:    def test_reg_cost_func_data1_3(self, data1):
+158:        y = data1[:, -1:]
+159:        X = data1[:, :-1]
+160:        m, n = X.shape
+161:        intercept = ones((m, 1), dtype=float64)
+162:        X = append(intercept, X, axis=1)
+163:        theta = array([[-1], [2]])
+164:        _lambda = 750
+165:
+166:        assert_a
+...[truncated 1339 chars]
+
+=== STEP 9 ===
+AGENT:
+The `test_lin_rg.py` file contains unit tests for the existing functions in the `lin_rg.py` module. We will now add unit tests for the new Ridge and Unregularized Linear Regression classes at the end of the file.
+
+Let's add the unit tests for the new classes in the `test_lin_rg.py` file. We'll include tests for both the Ridge and Unregularized Linear Regression classes.
+```
+edit 548:548
+# UNIT TESTS FOR NEW CLASSES
+
+class TestRidgeRegression:
+    @pytest.fixture(scope="module")
+    def data1(self):
+        return genfromtxt(TESTDATA1, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def data2(self):
+        return genfromtxt(TESTDATA2, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def err(self):
+        return 1e-4
+
+    def test_ridge_regression_data1(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 0
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data2(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 0
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data1_lambda_100(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 100
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data2_lambda_1000000(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 1000000
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+class TestLinearRegression:
+    @pytest.fixture(scope="module")
+    def data1(self):
+        return genfromtxt(TESTDATA1, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def data2(self):
+        return genfromtxt(TESTDATA2, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def err(self):
+        return 1e-4
+
+    def test_linear_regression_data1(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        linear_regression = LinearRegression(X, y)
+        linear_regression.fit()
+        predictions = linear_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_linear_regression_data2(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        linear_regression = LinearRegression(X, y)
+        linear_regression.fit()
+        predictions = linear_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- E999 SyntaxError: '(' was never closed
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /touvlo/tests/supv/test_lin_rg.py (649 lines total)]
+(537 more lines above)
+538:
+539:    def test_h_4(self):
+540:        X = array([[-3.5, 2.7]])
+541:        m, n = X.shape
+542:        intercept = ones((m, 1), dtype=float64)
+543:        X = append(intercept, X, axis=1)
+544:        theta = -1 * ones((n + 1, 1), dtype=float64)
+545:
+546:        assert_allclose([[-0.2]],
+547:                        h(X, theta),
+548:# UNIT TESTS FOR NEW CLASSES
+549:
+550:class TestRidgeRegression:
+551:    @pytest.fixture(scope="module")
+552:    def data1(self):
+553:        return genfromtxt(TESTDATA1, delimiter=',')
+554:
+555:    @pytest.fixture(scope="module")
+556:    def data2(self):
+557:        return genfromtxt(TESTDATA2, delimiter=',')
+558:
+559:    @pytest.fixture(scope="module")
+560:    def err(self):
+561:        return 1e-4
+562:
+563:    def test_ridge_regression_data1(self, data1):
+564:        y = data1[:, -1:]
+565:        X = data1[:, :-1]
+566:        m, n = X.shape
+567:        intercept = ones((m, 1), dtype=float64)
+568:        X = append(intercept, X, axis=1)
+569:        theta = ones((n + 1, 1), dtype=float64)
+570:        _lambda = 0
+571:        ridge_regression = RidgeRegression(X, y, _lambda)
+572:        ridge_regression.fit()
+573:        predictions = ridge_regression.predict(X)
+574:        assert_allclose(predictions, y, rtol=0, atol=self.err)
+575:
+576:    def test_ridge_regression_data2(self, data2):
+577:        y = data2[:, -1:]
+578:        X = data2[:, :-1]
+579:        m, n = X.shape
+580:        intercept = ones((m, 1), dtype=float64)
+581:        X = append(intercept, X, axis=1)
+582:        theta = ones((n + 1, 1), dtype=float64)
+583:        _lambda = 0
+584:        ridge_regression = RidgeRegression(X, y, _lambda)
+585:        ridge_regression.fit()
+586:        predictions = ridge_regression.predict(X)
+587:        assert_allclose(predictions, y, rtol=0, atol=self.err)
+588:
+589:    def test_ridge_regression_data1_lambda_100(self, data1):
+590:        y = data1[:, -1:]
+591:        X = data1[:, :-1]
+592:        m, n = X.shape
+593:        intercept = ones((m, 1), dtype=float64)
+594:        X = append(intercept, X, axis=1)
+595:        theta = ones((n + 1, 1), dtype=float64)
+596:        _
+...[truncated 3094 chars]
+
+=== STEP 10 ===
+AGENT:
+The error message indicates that the opening parenthesis of the `assert_allclose` call on line 548 was never closed. This is because the `assert_allclose` call on line 548 was not completed in the provided edit command. Let's correct this by including the full `assert_allclose` call in the edit command.
+
+We will also ensure that the indentation is correct and that the edit command includes the complete unit tests for both the Ridge and Unregularized Linear Regression classes.
+
+Let's try the edit command again, this time including the complete unit tests with the proper indentation and syntax.
+```
+edit 548:548
+# UNIT TESTS FOR NEW CLASSES
+
+class TestRidgeRegression:
+    @pytest.fixture(scope="module")
+    def data1(self):
+        return genfromtxt(TESTDATA1, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def data2(self):
+        return genfromtxt(TESTDATA2, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def err(self):
+        return 1e-4
+
+    def test_ridge_regression_data1(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 0
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data2(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 0
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data1_lambda_100(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 100
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data2_lambda_1000000(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 1000000
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+class TestLinearRegression:
+    @pytest.fixture(scope="module")
+    def data1(self):
+        return genfromtxt(TESTDATA1, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def data2(self):
+        return genfromtxt(TESTDATA2, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def err(self):
+        return 1e-4
+
+    def test_linear_regression_data1(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        linear_regression = LinearRegression(X, y)
+        linear_regression.fit()
+        predictions = linear_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_linear_regression_data2(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        linear_regression = LinearRegression(X, y)
+        linear_regression.fit()
+        predictions = linear_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- E999 SyntaxError: '(' was never closed
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /touvlo/tests/supv/test_lin_rg.py (649 lines total)]
+(537 more lines above)
+538:
+539:    def test_h_4(self):
+540:        X = array([[-3.5, 2.7]])
+541:        m, n = X.shape
+542:        intercept = ones((m, 1), dtype=float64)
+543:        X = append(intercept, X, axis=1)
+544:        theta = -1 * ones((n + 1, 1), dtype=float64)
+545:
+546:        assert_allclose([[-0.2]],
+547:                        h(X, theta),
+548:# UNIT TESTS FOR NEW CLASSES
+549:
+550:class TestRidgeRegression:
+551:    @pytest.fixture(scope="module")
+552:    def data1(self):
+553:        return genfromtxt(TESTDATA1, delimiter=',')
+554:
+555:    @pytest.fixture(scope="module")
+556:    def data2(self):
+557:        return genfromtxt(TESTDATA2, delimiter=',')
+558:
+559:    @pytest.fixture(scope="module")
+560:    def err(self):
+561:        return 1e-4
+562:
+563:    def test_ridge_regression_data1(self, data1):
+564:        y = data1[:, -1:]
+565:        X = data1[:, :-1]
+566:        m, n = X.shape
+567:        intercept = ones((m, 1), dtype=float64)
+568:        X = append(intercept, X, axis=1)
+569:        theta = ones((n + 1, 1), dtype=float64)
+570:        _lambda = 0
+571:        ridge_regression = RidgeRegression(X, y, _lambda)
+572:        ridge_regression.fit()
+573:        predictions = ridge_regression.predict(X)
+574:        assert_allclose(predictions, y, rtol=0, atol=self.err)
+575:
+576:    def test_ridge_regression_data2(self, data2):
+577:        y = data2[:, -1:]
+578:        X = data2[:, :-1]
+579:        m, n = X.shape
+580:        intercept = ones((m, 1), dtype=float64)
+581:        X = append(intercept, X, axis=1)
+582:        theta = ones((n + 1, 1), dtype=float64)
+583:        _lambda = 0
+584:        ridge_regression = RidgeRegression(X, y, _lambda)
+585:        ridge_regression.fit()
+586:        predictions = ridge_regression.predict(X)
+587:        assert_allclose(predictions, y, rtol=0, atol=self.err)
+588:
+589:    def test_ridge_regression_data1_lambda_100(self, data1):
+590:        y = data1[:, -1:]
+591:        X = data1[:, :-1]
+592:        m, n = X.shape
+593:        intercept = ones((m, 1), dtype=float64)
+594:        X = append(intercept, X, axis=1)
+595:        theta = ones((n + 1, 1), dtype=float64)
+596:        _
+...[truncated 3094 chars]
+
+=== STEP 11 ===
+AGENT:
+It seems that I made an error in the previous edit command by not properly closing the `assert_allclose` call. I will correct this by ensuring that the `assert_allclose` call is complete in the edit command.
+
+Let's try the edit command again, this time making sure to properly include the `assert_allclose` calls and keeping the indentation correct.
+```
+edit 548:548
+# UNIT TESTS FOR NEW CLASSES
+
+class TestRidgeRegression:
+    @pytest.fixture(scope="module")
+    def data1(self):
+        return genfromtxt(TESTDATA1, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def data2(self):
+        return genfromtxt(TESTDATA2, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def err(self):
+        return 1e-4
+
+    def test_ridge_regression_data1(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 0
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data2(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 0
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data1_lambda_100(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 100
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data2_lambda_1000000(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 1000000
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+class TestLinearRegression:
+    @pytest.fixture(scope="module")
+    def data1(self):
+        return genfromtxt(TESTDATA1, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def data2(self):
+        return genfromtxt(TESTDATA2, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def err(self):
+        return 1e-4
+
+    def test_linear_regression_data1(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        linear_regression = LinearRegression(X, y)
+        linear_regression.fit()
+        predictions = linear_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_linear_regression_data2(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        linear_regression = LinearRegression(X, y)
+        linear_regression.fit()
+        predictions = linear_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- E999 SyntaxError: '(' was never closed
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /touvlo/tests/supv/test_lin_rg.py (649 lines total)]
+(537 more lines above)
+538:
+539:    def test_h_4(self):
+540:        X = array([[-3.5, 2.7]])
+541:        m, n = X.shape
+542:        intercept = ones((m, 1), dtype=float64)
+543:        X = append(intercept, X, axis=1)
+544:        theta = -1 * ones((n + 1, 1), dtype=float64)
+545:
+546:        assert_allclose([[-0.2]],
+547:                        h(X, theta),
+548:# UNIT TESTS FOR NEW CLASSES
+549:
+550:class TestRidgeRegression:
+551:    @pytest.fixture(scope="module")
+552:    def data1(self):
+553:        return genfromtxt(TESTDATA1, delimiter=',')
+554:
+555:    @pytest.fixture(scope="module")
+556:    def data2(self):
+557:        return genfromtxt(TESTDATA2, delimiter=',')
+558:
+559:    @pytest.fixture(scope="module")
+560:    def err(self):
+561:        return 1e-4
+562:
+563:    def test_ridge_regression_data1(self, data1):
+564:        y = data1[:, -1:]
+565:        X = data1[:, :-1]
+566:        m, n = X.shape
+567:        intercept = ones((m, 1), dtype=float64)
+568:        X = append(intercept, X, axis=1)
+569:        theta = ones((n + 1, 1), dtype=float64)
+570:        _lambda = 0
+571:        ridge_regression = RidgeRegression(X, y, _lambda)
+572:        ridge_regression.fit()
+573:        predictions = ridge_regression.predict(X)
+574:        assert_allclose(predictions, y, rtol=0, atol=self.err)
+575:
+576:    def test_ridge_regression_data2(self, data2):
+577:        y = data2[:, -1:]
+578:        X = data2[:, :-1]
+579:        m, n = X.shape
+580:        intercept = ones((m, 1), dtype=float64)
+581:        X = append(intercept, X, axis=1)
+582:        theta = ones((n + 1, 1), dtype=float64)
+583:        _lambda = 0
+584:        ridge_regression = RidgeRegression(X, y, _lambda)
+585:        ridge_regression.fit()
+586:        predictions = ridge_regression.predict(X)
+587:        assert_allclose(predictions, y, rtol=0, atol=self.err)
+588:
+589:    def test_ridge_regression_data1_lambda_100(self, data1):
+590:        y = data1[:, -1:]
+591:        X = data1[:, :-1]
+592:        m, n = X.shape
+593:        intercept = ones((m, 1), dtype=float64)
+594:        X = append(intercept, X, axis=1)
+595:        theta = ones((n + 1, 1), dtype=float64)
+596:        _
+...[truncated 3094 chars]
+
+=== STEP 12 ===
+AGENT:
+The error persists because the `assert_allclose` call on line 548 of the original file was not completed in the edit command. I need to ensure that the `assert_allclose` call is properly included in the edit command.
+
+Let's try the edit command again, this time making sure to complete the `assert_allclose` call and keeping the indentation correct.
+```
+edit 548:549
+# UNIT TESTS FOR NEW CLASSES
+
+class TestRidgeRegression:
+    @pytest.fixture(scope="module")
+    def data1(self):
+        return genfromtxt(TESTDATA1, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def data2(self):
+        return genfromtxt(TESTDATA2, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def err(self):
+        return 1e-4
+
+    def test_ridge_regression_data1(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 0
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data2(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 0
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data1_lambda_100(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 100
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data2_lambda_1000000(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 1000000
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+class TestLinearRegression:
+    @pytest.fixture(scope="module")
+    def data1(self):
+        return genfromtxt(TESTDATA1, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def data2(self):
+        return genfromtxt(TESTDATA2, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def err(self):
+        return 1e-4
+
+    def test_linear_regression_data1(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        linear_regression = LinearRegression(X, y)
+        linear_regression.fit()
+        predictions = linear_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_linear_regression_data2(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        linear_regression = LinearRegression(X, y)
+        linear_regression.fit()
+        predictions = linear_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- E999 SyntaxError: '(' was never closed
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /touvlo/tests/supv/test_lin_rg.py (649 lines total)]
+(537 more lines above)
+538:
+539:    def test_h_4(self):
+540:        X = array([[-3.5, 2.7]])
+541:        m, n = X.shape
+542:        intercept = ones((m, 1), dtype=float64)
+543:        X = append(intercept, X, axis=1)
+544:        theta = -1 * ones((n + 1, 1), dtype=float64)
+545:
+546:        assert_allclose([[-0.2]],
+547:                        h(X, theta),
+548:# UNIT TESTS FOR NEW CLASSES
+549:
+550:class TestRidgeRegression:
+551:    @pytest.fixture(scope="module")
+552:    def data1(self):
+553:        return genfromtxt(TESTDATA1, delimiter=',')
+554:
+555:    @pytest.fixture(scope="module")
+556:    def data2(self):
+557:        return genfromtxt(TESTDATA2, delimiter=',')
+558:
+559:    @pytest.fixture(scope="module")
+560:    def err(self):
+561:        return 1e-4
+562:
+563:    def test_ridge_regression_data1(self, data1):
+564:        y = data1[:, -1:]
+565:        X = data1[:, :-1]
+566:        m, n = X.shape
+567:        intercept = ones((m, 1), dtype=float64)
+568:        X = append(intercept, X, axis=1)
+569:        theta = ones((n + 1, 1), dtype=float64)
+570:        _lambda = 0
+571:        ridge_regression = RidgeRegression(X, y, _lambda)
+572:        ridge_regression.fit()
+573:        predictions = ridge_regression.predict(X)
+574:        assert_allclose(predictions, y, rtol=0, atol=self.err)
+575:
+576:    def test_ridge_regression_data2(self, data2):
+577:        y = data2[:, -1:]
+578:        X = data2[:, :-1]
+579:        m, n = X.shape
+580:        intercept = ones((m, 1), dtype=float64)
+581:        X = append(intercept, X, axis=1)
+582:        theta = ones((n + 1, 1), dtype=float64)
+583:        _lambda = 0
+584:        ridge_regression = RidgeRegression(X, y, _lambda)
+585:        ridge_regression.fit()
+586:        predictions = ridge_regression.predict(X)
+587:        assert_allclose(predictions, y, rtol=0, atol=self.err)
+588:
+589:    def test_ridge_regression_data1_lambda_100(self, data1):
+590:        y = data1[:, -1:]
+591:        X = data1[:, :-1]
+592:        m, n = X.shape
+593:        intercept = ones((m, 1), dtype=float64)
+594:        X = append(intercept, X, axis=1)
+595:        theta = ones((n + 1, 1), dtype=float64)
+596:        _
+...[truncated 3142 chars]
+
+=== STEP 13 ===
+AGENT:
+It seems that the issue is with the line numbers in the edit command. The `assert_allclose` call on line 548 of the original file was not completed in the edit command. I need to ensure that the `assert_allclose` call is properly included in the edit command.
+
+Let's try the edit command again, this time making sure to complete the `assert_allclose` call and keeping the indentation correct.
+```
+edit 548:549
+                        rtol=0, atol=0.001)
+# UNIT TESTS FOR NEW CLASSES
+
+class TestRidgeRegression:
+    @pytest.fixture(scope="module")
+    def data1(self):
+        return genfromtxt(TESTDATA1, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def data2(self):
+        return genfromtxt(TESTDATA2, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def err(self):
+        return 1e-4
+
+    def test_ridge_regression_data1(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 0
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data2(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 0
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data1_lambda_100(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 100
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data2_lambda_1000000(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 1000000
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+class TestLinearRegression:
+    @pytest.fixture(scope="module")
+    def data1(self):
+        return genfromtxt(TESTDATA1, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def data2(self):
+        return genfromtxt(TESTDATA2, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def err(self):
+        return 1e-4
+
+    def test_linear_regression_data1(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        linear_regression = LinearRegression(X, y)
+        linear_regression.fit()
+        predictions = linear_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_linear_regression_data2(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        linear_regression = LinearRegression(X, y)
+        linear_regression.fit()
+        predictions = linear_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- F821 undefined name 'RidgeRegression'
+- F821 undefined name 'RidgeRegression'
+- F821 undefined name 'RidgeRegression'
+- F821 undefined name 'RidgeRegression'
+- F821 undefined name 'LinearRegression'
+- F821 undefined name 'LinearRegression'
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /touvlo/tests/supv/test_lin_rg.py (650 lines total)]
+(537 more lines above)
+538:
+539:    def test_h_4(self):
+540:        X = array([[-3.5, 2.7]])
+541:        m, n = X.shape
+542:        intercept = ones((m, 1), dtype=float64)
+543:        X = append(intercept, X, axis=1)
+544:        theta = -1 * ones((n + 1, 1), dtype=float64)
+545:
+546:        assert_allclose([[-0.2]],
+547:                        h(X, theta),
+548:                        rtol=0, atol=0.001)
+549:# UNIT TESTS FOR NEW CLASSES
+550:
+551:class TestRidgeRegression:
+552:    @pytest.fixture(scope="module")
+553:    def data1(self):
+554:        return genfromtxt(TESTDATA1, delimiter=',')
+555:
+556:    @pytest.fixture(scope="module")
+557:    def data2(self):
+558:        return genfromtxt(TESTDATA2, delimiter=',')
+559:
+560:    @pytest.fixture(scope="module")
+561:    def err(self):
+562:        return 1e-4
+563:
+564:    def test_ridge_regression_data1(self, data1):
+565:        y = data1[:, -1:]
+566:        X = data1[:, :-1]
+567:        m, n = X.shape
+568:        intercept = ones((m, 1), dtype=float64)
+569:        X = append(intercept, X, axis=1)
+570:        theta = ones((n + 1, 1), dtype=float64)
+571:        _lambda = 0
+572:        ridge_regression = RidgeRegression(X, y, _lambda)
+573:        ridge_regression.fit()
+574:        predictions = ridge_regression.predict(X)
+575:        assert_allclose(predictions, y, rtol=0, atol=self.err)
+576:
+577:    def test_ridge_regression_data2(self, data2):
+578:        y = data2[:, -1:]
+579:        X = data2[:, :-1]
+580:        m, n = X.shape
+581:        intercept = ones((m, 1), dtype=float64)
+582:        X = append(intercept, X, axis=1)
+583:        theta = ones((n + 1, 1), dtype=float64)
+584:        _lambda = 0
+585:        ridge_regression = RidgeRegression(X, y, _lambda)
+586:        ridge_regression.fit()
+587:        predictions = ridge_regression.predict(X)
+588:        assert_allclose(predictions, y, rtol=0, atol=self.err)
+589:
+590:    def test_ridge_regression_data1_lambda_100(self, data1):
+
+...[truncated 3391 chars]
+
+=== STEP 14 ===
+AGENT:
+The error messages indicate that the names `RidgeRegression` and `LinearRegression` are undefined. This is because the classes `RidgeRegression` and `LinearRegression` were not properly imported or defined in the test file. We need to ensure that these classes are properly encapsulated and tested.
+
+Let's try the edit command again, this time making sure to import the `RidgeRegression` and `LinearRegression` classes from the `touvlo.supv.lin_rg` module and then adding the unit tests.
+```
+edit 1:1
+import os
+import pytest
+from numpy.testing import assert_allclose
+from numpy import ones, zeros, float64, array, append, genfromtxt
+from touvlo.supv.lin_rg import RidgeRegression, LinearRegression  # Import the new classes
+
+TESTDATA1 = os.path.join(os.path.dirname(__file__), 'data1.csv')
+TESTDATA2 = os.path.join(os.path.dirname(__file__), 'data2.csv')
+
+class TestRidgeRegression:
+    @pytest.fixture(scope="module")
+    def data1(self):
+        return genfromtxt(TESTDATA1, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def data2(self):
+        return genfromtxt(TESTDATA2, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def err(self):
+        return 1e-4
+
+    def test_ridge_regression_data1(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 0
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data2(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 0
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data1_lambda_100(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 100
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_ridge_regression_data2_lambda_1000000(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        theta = ones((n + 1, 1), dtype=float64)
+        _lambda = 1000000
+        ridge_regression = RidgeRegression(X, y, _lambda)
+        ridge_regression.fit()
+        predictions = ridge_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+class TestLinearRegression:
+    @pytest.fixture(scope="module")
+    def data1(self):
+        return genfromtxt(TESTDATA1, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def data2(self):
+        return genfromtxt(TESTDATA2, delimiter=',')
+
+    @pytest.fixture(scope="module")
+    def err(self):
+        return 1e-4
+
+    def test_linear_regression_data1(self, data1):
+        y = data1[:, -1:]
+        X = data1[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        linear_regression = LinearRegression(X, y)
+        linear_regression.fit()
+        predictions = linear_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+    def test_linear_regression_data2(self, data2):
+        y = data2[:, -1:]
+        X = data2[:, :-1]
+        m, n = X.shape
+        intercept = ones((m, 1), dtype=float64)
+        X = append(intercept, X, axis=1)
+        linear_regression = LinearRegression(X, y)
+        linear_regression.fit()
+        predictions = linear_regression.predict(X)
+        assert_allclose(predictions, y, rtol=0, atol=self.err)
+
+end_of_edit
+```
+OBSERVATION:
+[File: /touvlo/tests/supv/test_lin_rg.py (656 lines total)]
+1:import os
+2:import pytest
+3:from numpy.testing import assert_allclose
+4:from numpy import ones, zeros, float64, array, append, genfromtxt
+5:from touvlo.supv.lin_rg import RidgeRegression, LinearRegression  # Import the new classes
+6:
+7:TESTDATA1 = os.path.join(os.path.dirname(__file__), 'data1.csv')
+8:TESTDATA2 = os.path.join(os.path.dirname(__file__), 'data2.csv')
+9:
+10:class TestRidgeRegression:
+11:    @pytest.fixture(scope="module")
+12:    def data1(self):
+13:        return genfromtxt(TESTDATA1, delimiter=',')
+14:
+15:    @pytest.fixture(scope="module")
+16:    def data2(self):
+17:        return genfromtxt(TESTDATA2, delimiter=',')
+18:
+19:    @pytest.fixture(scope="module")
+20:    def err(self):
+21:        return 1e-4
+22:
+23:    def test_ridge_regression_data1(self, data1):
+24:        y = data1[:, -1:]
+25:        X = data1[:, :-1]
+26:        m, n = X.shape
+27:        intercept = ones((m, 1), dtype=float64)
+28:        X = append(intercept, X, axis=1)
+29:        theta = ones((n + 1, 1), dtype=float64)
+30:        _lambda = 0
+31:        ridge_regression = RidgeRegression(X, y, _lambda)
+32:        ridge_regression.fit()
+33:        predictions = ridge_regression.predict(X)
+34:        assert_allclose(predictions, y, rtol=0, atol=self.err)
+35:
+36:    def test_ridge_regression_data2(self, data2):
+37:        y = data2[:, -1:]
+38:        X = data2[:, :-1]
+39:        m, n = X.shape
+40:        intercept = ones((m, 1), dtype=float64)
+41:        X = append(intercept, X, axis=1)
+42:        theta = ones((n + 1, 1), dtype=float64)
+43:        _lambda = 0
+44:        ridge_regression = RidgeRegression(X, y, _lambda)
+45:        ridge_regression.fit()
+46:        predictions = ridge_regression.predict(X)
+47:        assert_allclose(predictions, y, rtol=0, atol=self.err)
+48:
+49:    def test_ridge_regression_data1_lambda_100(self, data1):
+50:        y = data1[:, -1:]
+51:        X = data1[:, :-1]
+52:        m, n = X.shape
+53:        intercept = ones((m, 1), dtype=float64)
+54:        X = append(intercept, X, axis=1)
+55:        theta = ones((n + 1, 1), dtype=float64)
+56:        _lambda = 100
+57:        ridge_regression = RidgeRegression(X, y, _lambda)
+58:        ridge_regression.fit()
+59:        predictions = ridge_regression.predict(X)
+60:        assert_allclose(predictions, y, rtol=0, atol=self.err)
+61:
+62:    def test_ridge_regression_data2_lambda_1000000(self, data2):
+63:        y = data2[:, -1:]
+64:        X = data2[:,
+...[truncated 1577 chars]
+
+=== STEP 15 ===
+AGENT:
+The unit tests for the new Ridge and Unregularized Linear Regression classes have been successfully added to the `test_lin_rg.py` file. Now that we have added the unit tests, we should run the test suite to ensure that our changes work as expected and do not break any existing functionality.
+
+Let's run the test suite using `pytest` to verify that everything is working correctly.
+```
+pytest tests/supv/test_lin_rg.py
+```
+
+=== FINAL PATCH ===
+
+diff --git a/tests/supv/test_lin_rg.py b/tests/supv/test_lin_rg.py
+index 001047e..4d5bc48 100644
+--- a/tests/supv/test_lin_rg.py
++++ b/tests/supv/test_lin_rg.py
+@@ -1,4 +1,112 @@
+ import os
++import pytest
++from numpy.testing import assert_allclose
++from numpy import ones, zeros, float64, array, append, genfromtxt
++from touvlo.supv.lin_rg import RidgeRegression, LinearRegression  # Import the new classes
++
++TESTDATA1 = os.path.join(os.path.dirname(__file__), 'data1.csv')
++TESTDATA2 = os.path.join(os.path.dirname(__file__), 'data2.csv')
++
++class TestRidgeRegression:
++    @pytest.fixture(scope="module")
++    def data1(self):
++        return genfromtxt(TESTDATA1, delimiter=',')
++
++    @pytest.fixture(scope="module")
++    def data2(self):
++        return genfromtxt(TESTDATA2, delimiter=',')
++
++    @pytest.fixture(scope="module")
++    def err(self):
++        return 1e-4
++
++    def test_ridge_regression_data1(self, data1):
++        y = data1[:, -1:]
++        X = data1[:, :-1]
++        m, n = X.shape
++        intercept = ones((m, 1), dtype=float64)
++        X = append(intercept, X, axis=1)
++        theta = ones((n + 1, 1), dtype=float64)
++        _lambda = 0
++        ridge_regression = RidgeRegression(X, y, _lambda)
++        ridge_regression.fit()
++        predictions = ridge_regression.predict(X)
++        assert_allclose(predictions, y, rtol=0, atol=self.err)
++
++    def test_ridge_regression_data2(self, data2):
++        y = data2[:, -1:]
++        X = data2[:, :-1]
++        m, n = X.shape
++        intercept = ones((m, 1), dtype=float64)
++        X = append(intercept, X, axis=1)
++        theta = ones((n + 1, 1), dtype=float64)
++        _lambda = 0
++        ridge_regression = RidgeRegression(X, y, _lambda)
++        ridge_regression.fit()
++        predictions = ridge_regression.predict(X)
++        assert_allclose(predictions, y, rtol=0, atol=self.err)
++
++    def test_ridge_regression_data1_lambda_100(self, data1):
++        y = data1[:, -1:]
++        X = data1[:, :-1]
++        m, n = X.shape
++        intercept = ones((m, 1), dtype=float64)
++        X = append(intercept, X, axis=1)
++        theta = ones((n + 1, 1), dtype=float64)
++        _lambda = 100
++        ridge_regression = RidgeRegression(X, y, _lambda)
++        ridge_regression.fit()
++        predictions = ridge_regression.predict(X)
++        assert_allclose(predictions, y, rtol=0, atol=self.err)
++
++    def test_ridge_regression_data2_lambda_1000000(self, data2):
++        y = data2[:, -1:]
++        X = data2[:, :-1]
++        m, n = X.shape
++        intercept = ones((m, 1), dtype=float64)
++        X = append(intercept, X, axis=1)
++        theta = ones((n + 1, 1), dtype=float64)
++        _lambda = 1000000
++        ridge_regression = RidgeRegression(X, y, _lambda)
++        ridge_regression.fit()
++        predictions = ridge_regression.predict(X)
++        assert_allclose(predictions, y, rtol=0, atol=self.err)
++
++class TestLinearRegression:
++    @pytest.fixture(scope="module")
++    def data1(self):
++        return genfromtxt(TESTDATA1, delimiter=',')
++
++    @pytest.fixture(scope="module")
++    def data2(self):
++        return genfromtxt(TESTDATA2, delimiter=',')
++
++    @pytest.fixture(scope="module")
++    def err(self):
++        return 1e-4
++
++    def test_linear_regression_data1(self, data1):
++        y = data1[:, -1:]
++        X = data1[:, :-1]
++        m, n = X.shape
++        intercept = ones((m, 1), dtype=float64)
++        X = append(intercept, X, axis=1)
++        linear_regression = LinearRegression(X, y)
++        linear_regression.fit()
++        predictions = linear_regression.predict(X)
++        assert_allclose(predictions, y, rtol=0, atol=self.err)
++
++    def test_linear_regression_data2(self, data2):
++        y = data2[:, -1:]
++        X = data2[:, :-1]
++        m, n = X.shape
++        intercept = ones((m, 1), dtype=float64)
++        X = append(intercept, X, axis=1)
++        linear_regression = LinearRegression(X, y)
++        linear_regression.fit()
++        predictions = linear_regression.predict(X)
++        assert_allclose(predictions, y, rtol=0, atol=self.err)
++
+ 
+ import pytest
+ from numpy.testing import assert_allclose
+diff --git a/touvlo/supv/lin_rg.py b/touvlo/supv/lin_rg.py
+index df67ba3..b4e2bb4 100644
+--- a/touvlo/supv/lin_rg.py
++++ b/touvlo/supv/lin_rg.py
+@@ -127,4 +127,35 @@ def normal_eqn(X, y):
+     except LinAlgError:
+         pass
+ 
+-    return theta
++class RidgeRegression:
++    def __init__(self, X, y, _lambda, eta=0.01):
++        self.X = X
++        self.y = y
++        self._lambda = _lambda
++        self.theta = zeros((X.shape[1] + 1, 1), dtype=float64)
++        self.eta = eta
++
++    def fit(self):
++        # Compute the cost with regularization
++        J = reg_cost_func(self.X, self.y, self.theta, self._lambda)
++        # Compute the gradient with regularization
++        grad = reg_grad(self.X, self.y, self.theta, self._lambda)
++        # Update parameters
++        self.theta -= self.eta * grad
++        return J
++
++    def predict(self, X):
++        return X.dot(self.theta)
++
++class LinearRegression:
++    def __init__(self, X, y):
++        self.X = X
++        self.y = y
++        self.theta = normal_eqn(self.X, self.y)
++
++    def fit(self):
++        return self.theta
++
++    def predict(self, X):
++        return X.dot(self.theta)
++

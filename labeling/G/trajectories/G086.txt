@@ -1,0 +1,785 @@
+G086  |  steps: 9
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+Rework schedule methods
+`Dequindre.get_task_priorities` and `Dequindre.get_priorities` is a little opaque. 
+
+### Proposal A
+
+We rename `get_task_priorities` to `get_task_schedules`, and rename `get_priorities` to `get_schedules`. They'll return the same values, but the new names will be more obvious to users. 
+
+### Proposal B
+
+We keep `get_task_priorities` and `get_priorities` as they are. We introduce `get_schedules` which returns an ordered list of when the tasks will be run at runtime. 
+
+Proposal A sounds best right now, but we should stew on it a bit before making a final decision. 
+
+INSTRUCTIONS:
+Now, you're going to solve this issue on your own. Your terminal session has started and you're in the repository's root directory. You can use any bash commands or the special interface to help you. Edit all the files you need to and run any checks or tests that you want.
+Remember, YOU CAN ONLY ENTER ONE COMMAND AT A TIME. You should always wait for feedback after every command.
+When you're satisfied with all of the changes you've made, you can submit your changes to the code base by simply running the submit command.
+Note however that you cannot use any interactive session commands (e.g. python, vim) in this environment, but you can write scripts and run them. E.g. you can write a python script and then run it with `python <script_name>.py`.
+
+NOTE ABOUT THE EDIT COMMAND: Indentation really matters! When editing a file, make sure to insert appropriate indentation before each line!
+
+IMPORTANT TIPS:
+1. Always start by trying to replicate the bug that the issues discusses.
+   If the issue includes code for reproducing the bug, we recommend that you re-implement that in your environment, and run it to make sure you can reproduce the bug.
+   Then start trying to fix it.
+   When you think you've fixed the bug, re-run the bug reproduction script to make sure that the bug has indeed been fixed.
+
+   If the bug reproduction script does not print anything when it successfully runs, we recommend adding a print("Script completed successfully, no errors.") command at the end of the file,
+   so that you can be sure that the script indeed ran fine all the way through.
+
+2. If you run a command and it doesn't work, try running a different command. A command that did not work once will not work the second time unless you modify it!
+
+3. If you open a file and need to get t
+...[truncated 1220 chars]
+
+=== STEP 1 ===
+AGENT:
+To address the issue, we need to rename the `get_task_priorities` and `get_priorities` methods to `get_task_schedules` and `get_schedules`, respectively. We should look for these methods in the codebase to determine where they are defined. We can start by searching for `get_task_priorities` to locate its definition.
+
+```
+search_dir "def get_task_priorities"
+```
+OBSERVATION:
+Found 1 matches for "def get_task_priorities" in /dequindre:
+/dequindre/dequindre/__init__.py (1 matches)
+End of matches for "def get_task_priorities" in /dequindre
+
+(Open file: n/a)
+(Current directory: /dequindre)
+bash-$
+
+=== STEP 2 ===
+AGENT:
+We have found that `get_task_priorities` is defined in `dequindre/__init__.py`. Let's open that file to locate the method definition, which we can then rename to `get_task_schedules`.
+
+```
+open dequindre/__init__.py
+```
+OBSERVATION:
+[File: /dequindre/dequindre/__init__.py (436 lines total)]
+1:# -*- coding: utf-8 -*-
+2:"""Task, DAG, and Dequindre classes
+3:
+4:This module defines the Task, DAG, and Dequindre classes. Tasks are intended to
+5:hold task-level data. DAGs are intended to hold relationships between Tasks.
+6:Dequindre schedules Tasks in accordance with the DAG(s).
+7:"""
+8:
+9:from collections import defaultdict
+10:from copy import deepcopy
+11:from hashlib import md5
+12:import os
+13:from typing import Dict, Set
+14:from subprocess import run as subprocess_run
+15:from subprocess import check_output, CalledProcessError
+16:from time import sleep
+17:
+18:
+19:__version__ = '0.5.0.dev0'
+20:
+21:
+22:class CyclicGraphError(Exception):
+23:    pass
+24:
+25:
+26:class CondaVersionError(Exception):
+27:    pass
+28:
+29:
+30:def check_conda():
+31:    """Verify the machine has a version of conda capable of using `run`. 
+32:
+33:    `conda run -n base python 'print("test")'` 
+34:    """
+35:    host_version = check_output('conda --version', shell=True).decode().strip()
+36:    cmd = """ conda run -n base python -c 'print("test...")' """
+37:    try:
+38:        check_output(cmd, shell=True)
+39:    except CalledProcessError:
+40:        msg = (
+41:            """Your version of conda does not support the 'conda run' """
+42:            f"""function. Your machine has {host_version} installed. """
+43:            """You must upgrade to upgrade to conda >=4.6 to use dequindre."""
+44:        )
+45:        raise CondaVersionError(msg)
+46:
+47:
+48:class Task:
+49:    """Defines a Task and its relevant attributes. Tasks with the same loc
+50:    are equal.
+51:
+52:    Tasks are instantiated by three variables: loc, and env.
+53:
+54:    Args and Attributes:
+55:        loc (str): location of the python script that runs the task.
+56:        env (str): Which environment to run.
+57:    """
+58:    def __init__(self, loc: str, env: str = 'base'):
+59:        assert isinstance(loc, str), 'loc must be a str'
+60:        assert len(loc) > 0, 'loc cannot be an empty string'
+61:        assert isinstance(env, str), 'env must be a str'
+62:        assert len(env) > 0, 'env cannot be an empty string'
+63:
+64:        self.loc = loc
+65:        self.env = env
+66:
+67:        return None
+68:
+69:
+70:    def __hash__(self):
+71:        """md5 is fast, and chances of colision are really low"""
+72:        loc = self.loc
+73:        env = self.env
+74:        hash_str = '-'.join((loc, env))
+75:        big_int = int(md5(hash_str.encode()).hexdigest(), 16)
+...[truncated 738 chars]
+
+=== STEP 3 ===
+AGENT:
+Since `get_task_priorities` and `get_priorities` are likely to be used in conjunction, we should look for the definition of `get_priorities` in the same file. Let's search for `get_priorities` to locate its definition.
+
+```
+search_file "def get_priorities"
+```
+OBSERVATION:
+Found 1 matches for "def get_priorities" in /dequindre/dequindre/__init__.py:
+Line 391:    def get_priorities(self) -> Dict[int, Set[Task]]:
+End of matches for "def get_priorities" in /dequindre/dequindre/__init__.py
+
+(Open file: /dequindre/dequindre/__init__.py)
+(Current directory: /dequindre)
+bash-$
+
+=== STEP 4 ===
+AGENT:
+We have found that `get_priorities` is defined at line 391 in `dequindre/__init__.py`. Let's navigate to that line to locate the method definition, which we can then rename to `get_schedules`.
+
+```
+goto 391
+```
+OBSERVATION:
+[File: /dequindre/dequindre/__init__.py (436 lines total)]
+(336 more lines above)
+337:        original_dag (DAG): The originally supplied DAG. Used to refresh dag
+338:            after the schedule is planned.
+339:
+340:    TODO: The DAG should catch cycles before they get to Dequindre.
+341:    TODO: Define exception for when cycles are detected
+342:    """
+343:    def __init__(self, dag: DAG, *, validate_conda: bool = True):
+344:        if validate_conda:
+345:            check_conda()
+346:        self.original_dag = dag
+347:        self.refresh_dag()
+348:
+349:        return None
+350:    
+351:
+352:    def __repr__(self):
+353:        return f"{Dequindre.__qualname__}({self.dag})"
+354:
+355:
+356:    def refresh_dag(self):
+357:        """Create a deepcopy of the original_dag."""
+358:        self.dag = deepcopy(self.original_dag)
+359:
+360:        return None
+361:
+362:
+363:    def get_task_priorities(self) -> Dict[Task, int]:
+364:        """Define priority level for each task
+365:
+366:        Example:
+367:            make_tea -> pour_tea -> drink_tea will give the dict
+368:            {
+369:                make_tea: 1,
+370:                pour_tea: 2,
+371:                drink_tea: 3
+372:            }
+373:        """
+374:        dag = self.dag  # copy to something easier to read
+375:        task_priority = defaultdict(int)
+376:        visited = set()
+377:        i = 1
+378:
+379:        while dag.get_sources():
+380:            task_priority.update({t: i for t in dag.get_sources()})
+381:            for t in dag.get_sources():
+382:                visited.add(t)
+383:                dag.remove_task(t)
+384:            i += 1
+385:
+386:        self.refresh_dag()
+387:
+388:        return task_priority
+389:
+390:
+391:    def get_priorities(self) -> Dict[int, Set[Task]]:
+392:        """Define tasks for each priority level.
+393:
+394:        Example:
+395:            make_tea -> pour_tea -> drink_tea will give the dict
+396:            {
+397:                1: {make_tea},
+398:                2: {pour_tea},
+399:                3: {drink_tea}
+400:            }
+401:        """
+402:        priorities = defaultdict(set)
+403:        task_priorities = self.get_task_priorities()
+404:        for k, v in task_priorities.items():
+405:            priorities[v].add(k)
+406:
+407:        self.refresh_dag()
+408:
+409:        return priorities
+410:
+411:
+412:    def run_task(self, task: Task):
+413:        """Run the python file defined by Task.loc"""
+414:        assert hash(task) in [hash(t) for t in
+...[truncated 826 chars]
+
+=== STEP 5 ===
+AGENT:
+We have located the `get_priorities` method definition. We should now rename `get_task_priorities` to `get_task_schedules` and `get_priorities` to `get_schedules`. Let's start by editing the method names and their documentation strings.
+
+```
+edit 363:388
+    def get_task_schedules(self) -> Dict[Task, int]:
+        """Define schedule level for each task
+
+        Example:
+            make_tea -> pour_tea -> drink_tea will give the dict
+            {
+                make_tea: 1,
+                pour_tea: 2,
+                drink_tea: 3
+            }
+        """
+        dag = self.dag  # copy to something easier to read
+        task_schedule = defaultdict(int)
+        visited = set()
+        i = 1
+
+        while dag.get_sources():
+            task_schedule.update({t: i for t in dag.get_sources()})
+            for t in dag.get_sources():
+                visited.add(t)
+                dag.remove_task(t)
+            i += 1
+
+        self.refresh_dag()
+
+        return task_schedule
+
+    def get_schedules(self) -> Dict[int, Set[Task]]:
+        """Define tasks for each schedule level.
+
+        Example:
+            make_tea -> pour_tea -> drink_tea will give the dict
+            {
+                1: {make_tea},
+                2: {pour_tea},
+                3: {drink_tea}
+            }
+        """
+        schedules = defaultdict(set)
+        task_schedules = self.get_task_schedules()
+        for k, v in task_schedules.items():
+            schedules[v].add(k)
+
+        self.refresh_dag()
+
+        return schedules
+end_of_edit
+```
+OBSERVATION:
+[File: /dequindre/dequindre/__init__.py (456 lines total)]
+(312 more lines above)
+313:        https://www.geeksforgeeks.org/detect-cycle-in-a-graph/
+314:        """
+315:        visited = {t: False for t in self.tasks}
+316:        # which tasks are in recursion stack
+317:        stack = {t: False for t in self.tasks}
+318:        for task in self.tasks:
+319:            if not visited[task]:
+320:                if self._is_cyclic(task, visited, stack):
+321:                    return True
+322:        return False
+323:
+324:
+325:class Dequindre:
+326:    """Defines the Dequindre scheduler. She handles all the scheduling
+327:    computations.
+328:
+329:    Dequindre is instantiated with a DAG.
+330:
+331:    Arguments:
+332:        dag (DAG): A DAG of tasks to be scheduled.
+333:
+334:    Attributes:
+335:        dag (DAG): A copy of the originally supplied DAG. This attribute is
+336:            trimmed while planning the schedule.
+337:        original_dag (DAG): The originally supplied DAG. Used to refresh dag
+338:            after the schedule is planned.
+339:
+340:    TODO: The DAG should catch cycles before they get to Dequindre.
+341:    TODO: Define exception for when cycles are detected
+342:    """
+343:    def __init__(self, dag: DAG, *, validate_conda: bool = True):
+344:        if validate_conda:
+345:            check_conda()
+346:        self.original_dag = dag
+347:        self.refresh_dag()
+348:
+349:        return None
+350:    
+351:
+352:    def __repr__(self):
+353:        return f"{Dequindre.__qualname__}({self.dag})"
+354:
+355:
+356:    def refresh_dag(self):
+357:        """Create a deepcopy of the original_dag."""
+358:        self.dag = deepcopy(self.original_dag)
+359:
+360:        return None
+361:
+362:
+363:    def get_task_schedules(self) -> Dict[Task, int]:
+364:        """Define schedule level for each task
+365:
+366:        Example:
+367:            make_tea -> pour_tea -> drink_tea will give the dict
+368:            {
+369:                make_tea: 1,
+370:                pour_tea: 2,
+371:                drink_tea: 3
+372:            }
+373:        """
+374:        dag = self.dag  # copy to something easier to read
+375:        task_schedule = defaultdict(int)
+376:        visited = set()
+377:        i = 1
+378:
+379:        while dag.get_sources():
+380:            task_schedule.update({t: i for t in dag.get_sources()})
+381:            for t in dag.get_sources():
+382:                visited.add(t)
+383:                dag.remove_task(t)
+384:            i += 1
+385:
+386:    
+...[truncated 1059 chars]
+
+=== STEP 6 ===
+AGENT:
+It appears that the edit was successful, but there is a remaining reference to the old `get_priorities` method at line 411. We need to update that line to use the new `get_schedules` method. Let's correct this.
+
+```
+edit 411:411
+    def run_tasks(self):
+        """Run all tasks on the DAG"""
+        self.refresh_dag()  # refresh just in case
+        schedules = self.get_schedules()
+end_of_edit
+```
+OBSERVATION:
+[File: /dequindre/dequindre/__init__.py (459 lines total)]
+(359 more lines above)
+360:        return None
+361:
+362:
+363:    def get_task_schedules(self) -> Dict[Task, int]:
+364:        """Define schedule level for each task
+365:
+366:        Example:
+367:            make_tea -> pour_tea -> drink_tea will give the dict
+368:            {
+369:                make_tea: 1,
+370:                pour_tea: 2,
+371:                drink_tea: 3
+372:            }
+373:        """
+374:        dag = self.dag  # copy to something easier to read
+375:        task_schedule = defaultdict(int)
+376:        visited = set()
+377:        i = 1
+378:
+379:        while dag.get_sources():
+380:            task_schedule.update({t: i for t in dag.get_sources()})
+381:            for t in dag.get_sources():
+382:                visited.add(t)
+383:                dag.remove_task(t)
+384:            i += 1
+385:
+386:        self.refresh_dag()
+387:
+388:        return task_schedule
+389:
+390:    def get_schedules(self) -> Dict[int, Set[Task]]:
+391:        """Define tasks for each schedule level.
+392:
+393:        Example:
+394:            make_tea -> pour_tea -> drink_tea will give the dict
+395:            {
+396:                1: {make_tea},
+397:                2: {pour_tea},
+398:                3: {drink_tea}
+399:            }
+400:        """
+401:        schedules = defaultdict(set)
+402:        task_schedules = self.get_task_schedules()
+403:        for k, v in task_schedules.items():
+404:            schedules[v].add(k)
+405:
+406:        self.refresh_dag()
+407:
+408:        return schedules
+409:
+410:
+411:    def run_tasks(self):
+412:        """Run all tasks on the DAG"""
+413:        self.refresh_dag()  # refresh just in case
+414:        schedules = self.get_schedules()
+415:        """Define tasks for each priority level.
+416:
+417:        Example:
+418:            make_tea -> pour_tea -> drink_tea will give the dict
+419:            {
+420:                1: {make_tea},
+421:                2: {pour_tea},
+422:                3: {drink_tea}
+423:            }
+424:        """
+425:        priorities = defaultdict(set)
+426:        task_priorities = self.get_task_priorities()
+427:        for k, v in task_priorities.items():
+428:            priorities[v].add(k)
+429:
+430:        self.refresh_dag()
+431:
+432:        return priorities
+433:
+434:
+435:    def run_task(self, task: Task):
+436:        """Run the python file defined by Task.loc"""
+437:        assert hash(task) in [hash(t) for t in self.dag.tasks], \
+438:     
+...[truncated 950 chars]
+
+=== STEP 7 ===
+AGENT:
+The edit was partially successful, but it seems that the block of code associated with the old `get_priorities` method was not updated or removed. We need to correct this by removing the old `get_priorities` method and updating the `run_tasks` method to use the new `get_schedules` method.
+
+Let's fix this by editing the file again to remove the old method and update the references.
+
+```
+edit 411:432
+    def run_tasks(self):
+        """Run all tasks on the DAG"""
+        self.refresh_dag()  # refresh just in case
+        schedules = self.get_schedules()
+
+        for k, tasks in schedules.items():
+            for task in tasks:
+                try:
+                    self.run_task(task)
+                except Exception as err:
+                    print(err)
+                sleep(1)
+end_of_edit
+```
+OBSERVATION:
+[File: /dequindre/dequindre/__init__.py (449 lines total)]
+(349 more lines above)
+350:    
+351:
+352:    def __repr__(self):
+353:        return f"{Dequindre.__qualname__}({self.dag})"
+354:
+355:
+356:    def refresh_dag(self):
+357:        """Create a deepcopy of the original_dag."""
+358:        self.dag = deepcopy(self.original_dag)
+359:
+360:        return None
+361:
+362:
+363:    def get_task_schedules(self) -> Dict[Task, int]:
+364:        """Define schedule level for each task
+365:
+366:        Example:
+367:            make_tea -> pour_tea -> drink_tea will give the dict
+368:            {
+369:                make_tea: 1,
+370:                pour_tea: 2,
+371:                drink_tea: 3
+372:            }
+373:        """
+374:        dag = self.dag  # copy to something easier to read
+375:        task_schedule = defaultdict(int)
+376:        visited = set()
+377:        i = 1
+378:
+379:        while dag.get_sources():
+380:            task_schedule.update({t: i for t in dag.get_sources()})
+381:            for t in dag.get_sources():
+382:                visited.add(t)
+383:                dag.remove_task(t)
+384:            i += 1
+385:
+386:        self.refresh_dag()
+387:
+388:        return task_schedule
+389:
+390:    def get_schedules(self) -> Dict[int, Set[Task]]:
+391:        """Define tasks for each schedule level.
+392:
+393:        Example:
+394:            make_tea -> pour_tea -> drink_tea will give the dict
+395:            {
+396:                1: {make_tea},
+397:                2: {pour_tea},
+398:                3: {drink_tea}
+399:            }
+400:        """
+401:        schedules = defaultdict(set)
+402:        task_schedules = self.get_task_schedules()
+403:        for k, v in task_schedules.items():
+404:            schedules[v].add(k)
+405:
+406:        self.refresh_dag()
+407:
+408:        return schedules
+409:
+410:
+411:    def run_tasks(self):
+412:        """Run all tasks on the DAG"""
+413:        self.refresh_dag()  # refresh just in case
+414:        schedules = self.get_schedules()
+415:
+416:        for k, tasks in schedules.items():
+417:            for task in tasks:
+418:                try:
+419:                    self.run_task(task)
+420:                except Exception as err:
+421:                    print(err)
+422:                sleep(1)
+423:
+424:
+425:    def run_task(self, task: Task):
+426:        """Run the python file defined by Task.loc"""
+427:        assert hash(task) in [hash(t) for t in self.dag.tasks], \
+428:            ValueError(f'{task} is not in the 
+...[truncated 909 chars]
+
+=== STEP 8 ===
+AGENT:
+It seems that the edit was only partially successful, and the old `get_priorities` method and its references are still present in the file. We need to remove the old method and update the references to use the new `get_schedules` method.
+
+Let's try editing the file again to remove the old method and update the references.
+
+```
+edit 438:449
+end_of_edit
+```
+OBSERVATION:
+[File: /dequindre/dequindre/__init__.py (437 lines total)]
+(337 more lines above)
+338:            after the schedule is planned.
+339:
+340:    TODO: The DAG should catch cycles before they get to Dequindre.
+341:    TODO: Define exception for when cycles are detected
+342:    """
+343:    def __init__(self, dag: DAG, *, validate_conda: bool = True):
+344:        if validate_conda:
+345:            check_conda()
+346:        self.original_dag = dag
+347:        self.refresh_dag()
+348:
+349:        return None
+350:    
+351:
+352:    def __repr__(self):
+353:        return f"{Dequindre.__qualname__}({self.dag})"
+354:
+355:
+356:    def refresh_dag(self):
+357:        """Create a deepcopy of the original_dag."""
+358:        self.dag = deepcopy(self.original_dag)
+359:
+360:        return None
+361:
+362:
+363:    def get_task_schedules(self) -> Dict[Task, int]:
+364:        """Define schedule level for each task
+365:
+366:        Example:
+367:            make_tea -> pour_tea -> drink_tea will give the dict
+368:            {
+369:                make_tea: 1,
+370:                pour_tea: 2,
+371:                drink_tea: 3
+372:            }
+373:        """
+374:        dag = self.dag  # copy to something easier to read
+375:        task_schedule = defaultdict(int)
+376:        visited = set()
+377:        i = 1
+378:
+379:        while dag.get_sources():
+380:            task_schedule.update({t: i for t in dag.get_sources()})
+381:            for t in dag.get_sources():
+382:                visited.add(t)
+383:                dag.remove_task(t)
+384:            i += 1
+385:
+386:        self.refresh_dag()
+387:
+388:        return task_schedule
+389:
+390:    def get_schedules(self) -> Dict[int, Set[Task]]:
+391:        """Define tasks for each schedule level.
+392:
+393:        Example:
+394:            make_tea -> pour_tea -> drink_tea will give the dict
+395:            {
+396:                1: {make_tea},
+397:                2: {pour_tea},
+398:                3: {drink_tea}
+399:            }
+400:        """
+401:        schedules = defaultdict(set)
+402:        task_schedules = self.get_task_schedules()
+403:        for k, v in task_schedules.items():
+404:            schedules[v].add(k)
+405:
+406:        self.refresh_dag()
+407:
+408:        return schedules
+409:
+410:
+411:    def run_tasks(self):
+412:        """Run all tasks on the DAG"""
+413:        self.refresh_dag()  # refresh just in case
+414:        schedules = self.get_schedules()
+415:
+416:        for k, tasks in schedules.items():
+417:            fo
+...[truncated 892 chars]
+
+=== STEP 9 ===
+AGENT:
+The edit was successful, and the old `get_priorities` method has been removed. Now that we have made the necessary changes, we should submit our changes to the code base. Let's submit the changes using the `submit` command.
+
+```
+submit
+```
+
+=== FINAL PATCH ===
+
+diff --git a/dequindre/__init__.py b/dequindre/__init__.py
+index ad99842..7a35371 100644
+--- a/dequindre/__init__.py
++++ b/dequindre/__init__.py
+@@ -360,8 +360,8 @@ class Dequindre:
+         return None
+ 
+ 
+-    def get_task_priorities(self) -> Dict[Task, int]:
+-        """Define priority level for each task
++    def get_task_schedules(self) -> Dict[Task, int]:
++        """Define schedule level for each task
+ 
+         Example:
+             make_tea -> pour_tea -> drink_tea will give the dict
+@@ -372,12 +372,12 @@ class Dequindre:
+             }
+         """
+         dag = self.dag  # copy to something easier to read
+-        task_priority = defaultdict(int)
++        task_schedule = defaultdict(int)
+         visited = set()
+         i = 1
+ 
+         while dag.get_sources():
+-            task_priority.update({t: i for t in dag.get_sources()})
++            task_schedule.update({t: i for t in dag.get_sources()})
+             for t in dag.get_sources():
+                 visited.add(t)
+                 dag.remove_task(t)
+@@ -385,11 +385,10 @@ class Dequindre:
+ 
+         self.refresh_dag()
+ 
+-        return task_priority
++        return task_schedule
+ 
+-
+-    def get_priorities(self) -> Dict[int, Set[Task]]:
+-        """Define tasks for each priority level.
++    def get_schedules(self) -> Dict[int, Set[Task]]:
++        """Define tasks for each schedule level.
+ 
+         Example:
+             make_tea -> pour_tea -> drink_tea will give the dict
+@@ -399,14 +398,28 @@ class Dequindre:
+                 3: {drink_tea}
+             }
+         """
+-        priorities = defaultdict(set)
+-        task_priorities = self.get_task_priorities()
+-        for k, v in task_priorities.items():
+-            priorities[v].add(k)
++        schedules = defaultdict(set)
++        task_schedules = self.get_task_schedules()
++        for k, v in task_schedules.items():
++            schedules[v].add(k)
+ 
+         self.refresh_dag()
+ 
+-        return priorities
++        return schedules
++
++
++    def run_tasks(self):
++        """Run all tasks on the DAG"""
++        self.refresh_dag()  # refresh just in case
++        schedules = self.get_schedules()
++
++        for k, tasks in schedules.items():
++            for task in tasks:
++                try:
++                    self.run_task(task)
++                except Exception as err:
++                    print(err)
++                sleep(1)
+ 
+ 
+     def run_task(self, task: Task):
+@@ -422,15 +435,3 @@ class Dequindre:
+         return None
+ 
+ 
+-    def run_tasks(self):
+-        """Run all tasks on the DAG"""
+-        self.refresh_dag()  # refresh just in case
+-        priorities = self.get_priorities()
+-
+-        for k, tasks in priorities.items():
+-            for task in tasks:
+-                try:
+-                    self.run_task(task)
+-                except Exception as err:
+-                    print(err)
+-                sleep(1)

@@ -1,0 +1,802 @@
+D004  |  steps: 15
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+Empty map error
+**Fully reproducible code snippet**
+```python
+from sqlglot import transpile
+transpile("SELECT map()", read="trino", write="spark")
+```
+Raises the exception:
+```
+KeyError: 'keys'
+```
+When it should just transpile as:
+```python
+'SELECT map()'
+```
+
+**Official Documentation**
+[Trino map](https://trino.io/docs/current/functions/map.html?highlight=map#map)
+[SparkSQL map](https://spark.apache.org/docs/latest/api/sql/index.html#map)
+
+INSTRUCTIONS:
+Now, you're going to solve this issue on your own. Your terminal session has started and you're in the repository's root directory. You can use any bash commands or the special interface to help you. Edit all the files you need to and run any checks or tests that you want.
+Remember, YOU CAN ONLY ENTER ONE COMMAND AT A TIME. You should always wait for feedback after every command.
+When you're satisfied with all of the changes you've made, you can submit your changes to the code base by simply running the submit command.
+Note however that you cannot use any interactive session commands (e.g. python, vim) in this environment, but you can write scripts and run them. E.g. you can write a python script and then run it with `python <script_name>.py`.
+
+NOTE ABOUT THE EDIT COMMAND: Indentation really matters! When editing a file, make sure to insert appropriate indentation before each line!
+
+IMPORTANT TIPS:
+1. Always start by trying to replicate the bug that the issues discusses.
+   If the issue includes code for reproducing the bug, we recommend that you re-implement that in your environment, and run it to make sure you can reproduce the bug.
+   Then start trying to fix it.
+   When you think you've fixed the bug, re-run the bug reproduction script to make sure that the bug has indeed been fixed.
+
+   If the bug reproduction script does not print anything when it successfully runs, we recommend adding a print("Script completed successfully, no errors.") command at the end of the file,
+   so that you can be sure that the script indeed ran fine all the way through.
+
+2. If you run a command and it doesn't work, try running a different command. A command that did not work once will not work the second time unless you modify it!
+
+3. If you open a file and need to get to an area around a specific line that is not in the first 100 lines, say line 583, don't just use the scroll_down command multiple times. Inste
+...[truncated 1075 chars]
+
+=== STEP 1 ===
+AGENT:
+First, let's start by reproducing the error described in the issue. We'll create a new Python script file named `reproduce.py` and input the provided code snippet to see if we can replicate the KeyError.
+
+```
+create reproduce.py
+```
+OBSERVATION:
+[File: /sqlglot/reproduce.py (1 lines total)]
+1:
+
+(Open file: /sqlglot/reproduce.py)
+(Current directory: /sqlglot)
+bash-$
+
+=== STEP 2 ===
+AGENT:
+Now let's paste the example code from the issue into the `reproduce.py` file.
+
+```
+edit 1:1
+from sqlglot import transpile
+transpile("SELECT map()", read="trino", write="spark")
+end_of_edit
+```
+OBSERVATION:
+[File: /sqlglot/reproduce.py (2 lines total)]
+1:from sqlglot import transpile
+2:transpile("SELECT map()", read="trino", write="spark")
+File updated. Please review the changes and make sure they are correct (correct indentation, no duplicate lines, etc). Edit the file again if necessary.
+
+(Open file: /sqlglot/reproduce.py)
+(Current directory: /sqlglot)
+bash-$
+
+=== STEP 3 ===
+AGENT:
+Now let's run the `reproduce.py` script to see if we encounter the same KeyError as reported in the issue.
+
+```
+python reproduce.py
+```
+OBSERVATION:
+Traceback (most recent call last):
+  File "/sqlglot/reproduce.py", line 2, in <module>
+    transpile("SELECT map()", read="trino", write="spark")
+  File "/sqlglot/sqlglot/__init__.py", line 160, in transpile
+    return [
+  File "/sqlglot/sqlglot/__init__.py", line 161, in <listcomp>
+    Dialect.get_or_raise(write)().generate(expression, **opts)
+  File "/sqlglot/sqlglot/dialects/dialect.py", line 297, in generate
+    return self.generator(**opts).generate(expression)
+  File "/sqlglot/sqlglot/generator.py", line 409, in generate
+    sql = self.sql(expression).strip()
+  File "/sqlglot/sqlglot/generator.py", line 545, in sql
+    sql = transform(self, expression)
+  File "/sqlglot/sqlglot/transforms.py", line 287, in _to_sql
+    return _sql_handler(expression)
+  File "/sqlglot/sqlglot/generator.py", line 1721, in select_sql
+    expressions = self.expressions(expression)
+  File "/sqlglot/sqlglot/generator.py", line 2449, in expressions
+    sql = self.sql(e, comment=False)
+  File "/sqlglot/sqlglot/generator.py", line 545, in sql
+    sql = transform(self, expression)
+  File "/sqlglot/sqlglot/dialects/spark2.py", line 35, in _map_sql
+    keys = self.sql(expression.args["keys"])
+KeyError: 'keys'
+
+(Open file: /sqlglot/reproduce.py)
+(Current directory: /sqlglot)
+bash-$
+
+=== STEP 4 ===
+AGENT:
+We have successfully reproduced the KeyError. The issue seems to be occurring in the `_map_sql` function in the `sqlglot/dialects/spark2.py` file. Let's open that file and navigate to the relevant code to understand the problem better.
+
+```
+open sqlglot/dialects/spark2.py
+```
+OBSERVATION:
+[File: /sqlglot/sqlglot/dialects/spark2.py (255 lines total)]
+1:from __future__ import annotations
+2:
+3:import typing as t
+4:
+5:from sqlglot import exp, transforms
+6:from sqlglot.dialects.dialect import (
+7:    binary_from_function,
+8:    create_with_partitions_sql,
+9:    format_time_lambda,
+10:    pivot_column_names,
+11:    rename_func,
+12:    trim_sql,
+13:)
+14:from sqlglot.dialects.hive import Hive
+15:from sqlglot.helper import seq_get
+16:
+17:
+18:def _create_sql(self: Hive.Generator, e: exp.Create) -> str:
+19:    kind = e.args["kind"]
+20:    properties = e.args.get("properties")
+21:
+22:    if (
+23:        kind.upper() == "TABLE"
+24:        and e.expression
+25:        and any(
+26:            isinstance(prop, exp.TemporaryProperty)
+27:            for prop in (properties.expressions if properties else [])
+28:        )
+29:    ):
+30:        return f"CREATE TEMPORARY VIEW {self.sql(e, 'this')} AS {self.sql(e, 'expression')}"
+31:    return create_with_partitions_sql(self, e)
+32:
+33:
+34:def _map_sql(self: Hive.Generator, expression: exp.Map) -> str:
+35:    keys = self.sql(expression.args["keys"])
+36:    values = self.sql(expression.args["values"])
+37:    return f"MAP_FROM_ARRAYS({keys}, {values})"
+38:
+39:
+40:def _parse_as_cast(to_type: str) -> t.Callable[[t.List], exp.Expression]:
+41:    return lambda args: exp.Cast(this=seq_get(args, 0), to=exp.DataType.build(to_type))
+42:
+43:
+44:def _str_to_date(self: Hive.Generator, expression: exp.StrToDate) -> str:
+45:    this = self.sql(expression, "this")
+46:    time_format = self.format_time(expression)
+47:    if time_format == Hive.DATE_FORMAT:
+48:        return f"TO_DATE({this})"
+49:    return f"TO_DATE({this}, {time_format})"
+50:
+51:
+52:def _unix_to_time_sql(self: Hive.Generator, expression: exp.UnixToTime) -> str:
+53:    scale = expression.args.get("scale")
+54:    timestamp = self.sql(expression, "this")
+55:    if scale is None:
+56:        return f"CAST(FROM_UNIXTIME({timestamp}) AS TIMESTAMP)"
+57:    if scale == exp.UnixToTime.SECONDS:
+58:        return f"TIMESTAMP_SECONDS({timestamp})"
+59:    if scale == exp.UnixToTime.MILLIS:
+60:        return f"TIMESTAMP_MILLIS({timestamp})"
+61:    if scale == exp.UnixToTime.MICROS:
+62:        return f"TIMESTAMP_MICROS({timestamp})"
+63:
+64:    raise ValueError("Improper scale for timestamp")
+65:
+66:
+67:def _unalias_pivot(expression: exp.Expression) -> exp.Expression:
+68:    """
+69:    Spark doesn't allow PIVOT aliases, so we need to remove them and possibly wrap a
+70:    pivoted 
+...[truncated 1499 chars]
+
+=== STEP 5 ===
+AGENT:
+The KeyError is occurring because the `expression.args` dictionary does not contain the key "keys". This is likely because the `map()` function in the SQL query is being treated as a function call without any arguments, rather than a constructor for an empty map.
+
+To fix this, we need to ensure that the `map()` function is correctly recognized as a constructor for an empty map, rather than a function call. This might involve updating the SQL parsing logic to recognize the `map()` function as a special case when it has no arguments.
+
+Let's start by identifying where the SQL query is being parsed and recognized as a function call. This will likely involve looking at the SQL parsing and tokenization code in the sqlglot library.
+
+First, let's locate the file where the SQL query is being parsed. It is likely to be in the `sqlglot` directory, but we should check to be sure.
+
+```
+ls -F
+```
+OBSERVATION:
+CHANGELOG.md
+CONTRIBUTING.md
+LICENSE
+Makefile
+README.md
+benchmarks/
+docs/
+pdoc/
+posts/
+reproduce.py
+setup.cfg
+setup.py
+sqlglot/
+sqlglot.egg-info/
+sqlglot.svg
+tests/
+
+(Open file: /sqlglot/sqlglot/dialects/spark2.py)
+(Current directory: /sqlglot)
+bash-$
+
+=== STEP 6 ===
+AGENT:
+It looks like the `sqlglot` directory is present, which suggests that the SQL query parsing is likely to be handled in that directory. Let's use find_file to see where the relevant parser file is located.
+
+```
+find_file "parser.py" sqlglot
+```
+OBSERVATION:
+Found 1 matches for "parser.py" in /sqlglot/sqlglot:
+/sqlglot/sqlglot/parser.py
+
+(Open file: /sqlglot/sqlglot/dialects/spark2.py)
+(Current directory: /sqlglot)
+bash-$
+
+=== STEP 7 ===
+AGENT:
+It looks like the `parser.py` file is present in the `./sqlglot/sqlglot/` directory. Let's open this file to examine the SQL query parsing logic and identify where the `map()` function is being recognized as a function call.
+
+```
+open sqlglot/parser.py
+```
+OBSERVATION:
+[File: /sqlglot/sqlglot/parser.py (4930 lines total)]
+1:from __future__ import annotations
+2:
+3:import logging
+4:import typing as t
+5:from collections import defaultdict
+6:
+7:from sqlglot import exp
+8:from sqlglot.errors import ErrorLevel, ParseError, concat_messages, merge_errors
+9:from sqlglot.helper import apply_index_offset, ensure_list, seq_get
+10:from sqlglot.time import format_time
+11:from sqlglot.tokens import Token, Tokenizer, TokenType
+12:from sqlglot.trie import TrieResult, in_trie, new_trie
+13:
+14:if t.TYPE_CHECKING:
+15:    from sqlglot._typing import E
+16:
+17:logger = logging.getLogger("sqlglot")
+18:
+19:
+20:def parse_var_map(args: t.List) -> exp.StarMap | exp.VarMap:
+21:    if len(args) == 1 and args[0].is_star:
+22:        return exp.StarMap(this=args[0])
+23:
+24:    keys = []
+25:    values = []
+26:    for i in range(0, len(args), 2):
+27:        keys.append(args[i])
+28:        values.append(args[i + 1])
+29:
+30:    return exp.VarMap(
+31:        keys=exp.Array(expressions=keys),
+32:        values=exp.Array(expressions=values),
+33:    )
+34:
+35:
+36:def parse_like(args: t.List) -> exp.Escape | exp.Like:
+37:    like = exp.Like(this=seq_get(args, 1), expression=seq_get(args, 0))
+38:    return exp.Escape(this=like, expression=seq_get(args, 2)) if len(args) > 2 else like
+39:
+40:
+41:def binary_range_parser(
+42:    expr_type: t.Type[exp.Expression],
+43:) -> t.Callable[[Parser, t.Optional[exp.Expression]], t.Optional[exp.Expression]]:
+44:    return lambda self, this: self._parse_escape(
+45:        self.expression(expr_type, this=this, expression=self._parse_bitwise())
+46:    )
+47:
+48:
+49:class _Parser(type):
+50:    def __new__(cls, clsname, bases, attrs):
+51:        klass = super().__new__(cls, clsname, bases, attrs)
+52:
+53:        klass.SHOW_TRIE = new_trie(key.split(" ") for key in klass.SHOW_PARSERS)
+54:        klass.SET_TRIE = new_trie(key.split(" ") for key in klass.SET_PARSERS)
+55:
+56:        return klass
+57:
+58:
+59:class Parser(metaclass=_Parser):
+60:    """
+61:    Parser consumes a list of tokens produced by the Tokenizer and produces a parsed syntax tree.
+62:
+63:    Args:
+64:        error_level: The desired error level.
+65:            Default: ErrorLevel.IMMEDIATE
+66:        error_message_context: Determines the amount of context to capture from a
+67:            query string when displaying the error message (in number of characters).
+68:            Default: 100
+69:        max_errors: Maximum number of error messages to include in a raised ParseEr
+...[truncated 1379 chars]
+
+=== STEP 8 ===
+AGENT:
+The `Parser` class is responsible for consuming a list of tokens produced by the `Tokenizer` and producing a parsed syntax tree. To address the issue with the `map()` function being treated as a function call without any arguments, we need to ensure that the parser correctly recognizes the `map()` function as a constructor for an empty map when it has no arguments.
+
+Looking at the `Parser` class, we see that it has a `FUNCTIONS` dictionary that maps function names to callable objects. The `parse_var_map` function is responsible for parsing variable maps, which seems relevant to our issue. The `parse_var_map` function handles the `VAR_MAP` key in the `FUNCTIONS` dictionary, but we need to ensure that it is correctly handling the `map()` function with no arguments.
+
+To fix the issue, we might need to update the `parse_var_map` function to recognize the `map()` function as a constructor for an empty map when it has no arguments. Let's take a closer look at the `parse_var_map` function to see if we can make the necessary changes.
+
+```
+goto 20
+```
+OBSERVATION:
+[File: /sqlglot/sqlglot/parser.py (4930 lines total)]
+(4 more lines above)
+5:from collections import defaultdict
+6:
+7:from sqlglot import exp
+8:from sqlglot.errors import ErrorLevel, ParseError, concat_messages, merge_errors
+9:from sqlglot.helper import apply_index_offset, ensure_list, seq_get
+10:from sqlglot.time import format_time
+11:from sqlglot.tokens import Token, Tokenizer, TokenType
+12:from sqlglot.trie import TrieResult, in_trie, new_trie
+13:
+14:if t.TYPE_CHECKING:
+15:    from sqlglot._typing import E
+16:
+17:logger = logging.getLogger("sqlglot")
+18:
+19:
+20:def parse_var_map(args: t.List) -> exp.StarMap | exp.VarMap:
+21:    if len(args) == 1 and args[0].is_star:
+22:        return exp.StarMap(this=args[0])
+23:
+24:    keys = []
+25:    values = []
+26:    for i in range(0, len(args), 2):
+27:        keys.append(args[i])
+28:        values.append(args[i + 1])
+29:
+30:    return exp.VarMap(
+31:        keys=exp.Array(expressions=keys),
+32:        values=exp.Array(expressions=values),
+33:    )
+34:
+35:
+36:def parse_like(args: t.List) -> exp.Escape | exp.Like:
+37:    like = exp.Like(this=seq_get(args, 1), expression=seq_get(args, 0))
+38:    return exp.Escape(this=like, expression=seq_get(args, 2)) if len(args) > 2 else like
+39:
+40:
+41:def binary_range_parser(
+42:    expr_type: t.Type[exp.Expression],
+43:) -> t.Callable[[Parser, t.Optional[exp.Expression]], t.Optional[exp.Expression]]:
+44:    return lambda self, this: self._parse_escape(
+45:        self.expression(expr_type, this=this, expression=self._parse_bitwise())
+46:    )
+47:
+48:
+49:class _Parser(type):
+50:    def __new__(cls, clsname, bases, attrs):
+51:        klass = super().__new__(cls, clsname, bases, attrs)
+52:
+53:        klass.SHOW_TRIE = new_trie(key.split(" ") for key in klass.SHOW_PARSERS)
+54:        klass.SET_TRIE = new_trie(key.split(" ") for key in klass.SET_PARSERS)
+55:
+56:        return klass
+57:
+58:
+59:class Parser(metaclass=_Parser):
+60:    """
+61:    Parser consumes a list of tokens produced by the Tokenizer and produces a parsed syntax tree.
+62:
+63:    Args:
+64:        error_level: The desired error level.
+65:            Default: ErrorLevel.IMMEDIATE
+66:        error_message_context: Determines the amount of context to capture from a
+67:            query string when displaying the error message (in number of characters).
+68:            Default: 100
+69:        max_errors: Maximum number of error messages to include in a raised ParseError.
+70:            This is only relevant if error_level 
+...[truncated 1453 chars]
+
+=== STEP 9 ===
+AGENT:
+The `parse_var_map` function is responsible for parsing variable maps, and it seems to handle the `VAR_MAP` key in the `FUNCTIONS` dictionary. However, the `VAR_MAP` key is not being recognized for the `map()` function with no arguments.
+
+To fix this, we need to ensure that the `map()` function with no arguments is correctly parsed as an empty map by the `parse_var_map` function. We should modify the `parse_var_map` function to handle the `map()` function with no arguments as a special case, and return an empty `exp.VarMap` if the `args` list is empty.
+
+Let's edit the `parse_var_map` function to include this logic.
+
+```
+edit 20:34
+def parse_var_map(args: t.List) -> exp.StarMap | exp.VarMap:
+    if len(args) == 0:
+        return exp.VarMap(keys=exp.Array(expressions=[]), values=exp.Array(expressions=[]))
+    if len(args) == 1 and args[0].is_star:
+        return exp.StarMap(this=args[0])
+    keys = []
+    values = []
+    for i in range(0, len(args), 2):
+        keys.append(args[i])
+        values.append(args[i + 1])
+    return exp.VarMap(
+        keys=exp.Array(expressions=keys),
+        values=exp.Array(expressions=values),
+    )
+end_of_edit
+```
+OBSERVATION:
+[File: /sqlglot/sqlglot/parser.py (4929 lines total)]
+1:from __future__ import annotations
+2:
+3:import logging
+4:import typing as t
+5:from collections import defaultdict
+6:
+7:from sqlglot import exp
+8:from sqlglot.errors import ErrorLevel, ParseError, concat_messages, merge_errors
+9:from sqlglot.helper import apply_index_offset, ensure_list, seq_get
+10:from sqlglot.time import format_time
+11:from sqlglot.tokens import Token, Tokenizer, TokenType
+12:from sqlglot.trie import TrieResult, in_trie, new_trie
+13:
+14:if t.TYPE_CHECKING:
+15:    from sqlglot._typing import E
+16:
+17:logger = logging.getLogger("sqlglot")
+18:
+19:
+20:def parse_var_map(args: t.List) -> exp.StarMap | exp.VarMap:
+21:    if len(args) == 0:
+22:        return exp.VarMap(keys=exp.Array(expressions=[]), values=exp.Array(expressions=[]))
+23:    if len(args) == 1 and args[0].is_star:
+24:        return exp.StarMap(this=args[0])
+25:    keys = []
+26:    values = []
+27:    for i in range(0, len(args), 2):
+28:        keys.append(args[i])
+29:        values.append(args[i + 1])
+30:    return exp.VarMap(
+31:        keys=exp.Array(expressions=keys),
+32:        values=exp.Array(expressions=values),
+33:    )
+34:
+35:def parse_like(args: t.List) -> exp.Escape | exp.Like:
+36:    like = exp.Like(this=seq_get(args, 1), expression=seq_get(args, 0))
+37:    return exp.Escape(this=like, expression=seq_get(args, 2)) if len(args) > 2 else like
+38:
+39:
+40:def binary_range_parser(
+41:    expr_type: t.Type[exp.Expression],
+42:) -> t.Callable[[Parser, t.Optional[exp.Expression]], t.Optional[exp.Expression]]:
+43:    return lambda self, this: self._parse_escape(
+44:        self.expression(expr_type, this=this, expression=self._parse_bitwise())
+45:    )
+46:
+47:
+48:class _Parser(type):
+49:    def __new__(cls, clsname, bases, attrs):
+50:        klass = super().__new__(cls, clsname, bases, attrs)
+51:
+52:        klass.SHOW_TRIE = new_trie(key.split(" ") for key in klass.SHOW_PARSERS)
+53:        klass.SET_TRIE = new_trie(key.split(" ") for key in klass.SET_PARSERS)
+54:
+55:        return klass
+56:
+57:
+58:class Parser(metaclass=_Parser):
+59:    """
+60:    Parser consumes a list of tokens produced by the Tokenizer and produces a parsed syntax tree.
+61:
+62:    Args:
+63:        error_level: The desired error level.
+64:            Default: ErrorLevel.IMMEDIATE
+65:        error_message_context: Determines the amount of context to capture from a
+66:            query string when displaying the error message (in number of characters).
+67:  
+...[truncated 1703 chars]
+
+=== STEP 10 ===
+AGENT:
+The `parse_var_map` function has been updated to handle the `map()` function with no arguments as a special case, and it should now return an empty `exp.VarMap` if the `args` list is empty. Let's run the `reproduce.py` script again to see if the issue has been resolved.
+
+```
+python reproduce.py
+```
+OBSERVATION:
+Traceback (most recent call last):
+  File "/sqlglot/reproduce.py", line 2, in <module>
+    transpile("SELECT map()", read="trino", write="spark")
+  File "/sqlglot/sqlglot/__init__.py", line 160, in transpile
+    return [
+  File "/sqlglot/sqlglot/__init__.py", line 161, in <listcomp>
+    Dialect.get_or_raise(write)().generate(expression, **opts)
+  File "/sqlglot/sqlglot/dialects/dialect.py", line 297, in generate
+    return self.generator(**opts).generate(expression)
+  File "/sqlglot/sqlglot/generator.py", line 409, in generate
+    sql = self.sql(expression).strip()
+  File "/sqlglot/sqlglot/generator.py", line 545, in sql
+    sql = transform(self, expression)
+  File "/sqlglot/sqlglot/transforms.py", line 287, in _to_sql
+    return _sql_handler(expression)
+  File "/sqlglot/sqlglot/generator.py", line 1721, in select_sql
+    expressions = self.expressions(expression)
+  File "/sqlglot/sqlglot/generator.py", line 2449, in expressions
+    sql = self.sql(e, comment=False)
+  File "/sqlglot/sqlglot/generator.py", line 545, in sql
+    sql = transform(self, expression)
+  File "/sqlglot/sqlglot/dialects/spark2.py", line 35, in _map_sql
+    keys = self.sql(expression.args["keys"])
+KeyError: 'keys'
+
+(Open file: /sqlglot/sqlglot/parser.py)
+(Current directory: /sqlglot)
+bash-$
+
+=== STEP 11 ===
+AGENT:
+It seems that the issue is not resolved yet, and we are still seeing the same KeyError. The problem might be that the `spark2.py` file's `_map_sql` function is not being updated to handle the new `VarMap` correctly, or there might be another issue in the code path.
+
+Let's take another look at the `spark2.py` file, specifically the `_map_sql` function, to see if we can identify any remaining issues.
+
+```
+open sqlglot/dialects/spark2.py
+```
+OBSERVATION:
+[File: /sqlglot/sqlglot/dialects/spark2.py (255 lines total)]
+1:from __future__ import annotations
+2:
+3:import typing as t
+4:
+5:from sqlglot import exp, transforms
+6:from sqlglot.dialects.dialect import (
+7:    binary_from_function,
+8:    create_with_partitions_sql,
+9:    format_time_lambda,
+10:    pivot_column_names,
+11:    rename_func,
+12:    trim_sql,
+13:)
+14:from sqlglot.dialects.hive import Hive
+15:from sqlglot.helper import seq_get
+16:
+17:
+18:def _create_sql(self: Hive.Generator, e: exp.Create) -> str:
+19:    kind = e.args["kind"]
+20:    properties = e.args.get("properties")
+21:
+22:    if (
+23:        kind.upper() == "TABLE"
+24:        and e.expression
+25:        and any(
+26:            isinstance(prop, exp.TemporaryProperty)
+27:            for prop in (properties.expressions if properties else [])
+28:        )
+29:    ):
+30:        return f"CREATE TEMPORARY VIEW {self.sql(e, 'this')} AS {self.sql(e, 'expression')}"
+31:    return create_with_partitions_sql(self, e)
+32:
+33:
+34:def _map_sql(self: Hive.Generator, expression: exp.Map) -> str:
+35:    keys = self.sql(expression.args["keys"])
+36:    values = self.sql(expression.args["values"])
+37:    return f"MAP_FROM_ARRAYS({keys}, {values})"
+38:
+39:
+40:def _parse_as_cast(to_type: str) -> t.Callable[[t.List], exp.Expression]:
+41:    return lambda args: exp.Cast(this=seq_get(args, 0), to=exp.DataType.build(to_type))
+42:
+43:
+44:def _str_to_date(self: Hive.Generator, expression: exp.StrToDate) -> str:
+45:    this = self.sql(expression, "this")
+46:    time_format = self.format_time(expression)
+47:    if time_format == Hive.DATE_FORMAT:
+48:        return f"TO_DATE({this})"
+49:    return f"TO_DATE({this}, {time_format})"
+50:
+51:
+52:def _unix_to_time_sql(self: Hive.Generator, expression: exp.UnixToTime) -> str:
+53:    scale = expression.args.get("scale")
+54:    timestamp = self.sql(expression, "this")
+55:    if scale is None:
+56:        return f"CAST(FROM_UNIXTIME({timestamp}) AS TIMESTAMP)"
+57:    if scale == exp.UnixToTime.SECONDS:
+58:        return f"TIMESTAMP_SECONDS({timestamp})"
+59:    if scale == exp.UnixToTime.MILLIS:
+60:        return f"TIMESTAMP_MILLIS({timestamp})"
+61:    if scale == exp.UnixToTime.MICROS:
+62:        return f"TIMESTAMP_MICROS({timestamp})"
+63:
+64:    raise ValueError("Improper scale for timestamp")
+65:
+66:
+67:def _unalias_pivot(expression: exp.Expression) -> exp.Expression:
+68:    """
+69:    Spark doesn't allow PIVOT aliases, so we need to remove them and possibly wrap a
+70:    pivoted 
+...[truncated 1499 chars]
+
+=== STEP 12 ===
+AGENT:
+The `_map_sql` function in the `spark2.py` file is still trying to access the "keys" and "values" arguments directly, which is causing the KeyError. We need to update this function to handle the `VarMap` correctly and avoid the KeyError.
+
+Let's edit the `_map_sql` function to ensure that it handles the `VarMap` correctly and does not raise a KeyError when the `keys` and `values` arguments are empty.
+
+```
+edit 34:38
+def _map_sql(self: Hive.Generator, expression: exp.Map) -> str:
+    if not expression.args:
+        return "MAP()"
+    keys = self.sql(expression.args["keys"])
+    values = self.sql(expression.args["values"])
+    return f"MAP_FROM_ARRAYS({keys}, {values})"
+end_of_edit
+```
+OBSERVATION:
+[File: /sqlglot/sqlglot/dialects/spark2.py (256 lines total)]
+1:from __future__ import annotations
+2:
+3:import typing as t
+4:
+5:from sqlglot import exp, transforms
+6:from sqlglot.dialects.dialect import (
+7:    binary_from_function,
+8:    create_with_partitions_sql,
+9:    format_time_lambda,
+10:    pivot_column_names,
+11:    rename_func,
+12:    trim_sql,
+13:)
+14:from sqlglot.dialects.hive import Hive
+15:from sqlglot.helper import seq_get
+16:
+17:
+18:def _create_sql(self: Hive.Generator, e: exp.Create) -> str:
+19:    kind = e.args["kind"]
+20:    properties = e.args.get("properties")
+21:
+22:    if (
+23:        kind.upper() == "TABLE"
+24:        and e.expression
+25:        and any(
+26:            isinstance(prop, exp.TemporaryProperty)
+27:            for prop in (properties.expressions if properties else [])
+28:        )
+29:    ):
+30:        return f"CREATE TEMPORARY VIEW {self.sql(e, 'this')} AS {self.sql(e, 'expression')}"
+31:    return create_with_partitions_sql(self, e)
+32:
+33:
+34:def _map_sql(self: Hive.Generator, expression: exp.Map) -> str:
+35:    if not expression.args:
+36:        return "MAP()"
+37:    keys = self.sql(expression.args["keys"])
+38:    values = self.sql(expression.args["values"])
+39:    return f"MAP_FROM_ARRAYS({keys}, {values})"
+40:
+41:def _parse_as_cast(to_type: str) -> t.Callable[[t.List], exp.Expression]:
+42:    return lambda args: exp.Cast(this=seq_get(args, 0), to=exp.DataType.build(to_type))
+43:
+44:
+45:def _str_to_date(self: Hive.Generator, expression: exp.StrToDate) -> str:
+46:    this = self.sql(expression, "this")
+47:    time_format = self.format_time(expression)
+48:    if time_format == Hive.DATE_FORMAT:
+49:        return f"TO_DATE({this})"
+50:    return f"TO_DATE({this}, {time_format})"
+51:
+52:
+53:def _unix_to_time_sql(self: Hive.Generator, expression: exp.UnixToTime) -> str:
+54:    scale = expression.args.get("scale")
+55:    timestamp = self.sql(expression, "this")
+56:    if scale is None:
+57:        return f"CAST(FROM_UNIXTIME({timestamp}) AS TIMESTAMP)"
+58:    if scale == exp.UnixToTime.SECONDS:
+59:        return f"TIMESTAMP_SECONDS({timestamp})"
+60:    if scale == exp.UnixToTime.MILLIS:
+61:        return f"TIMESTAMP_MILLIS({timestamp})"
+62:    if scale == exp.UnixToTime.MICROS:
+63:        return f"TIMESTAMP_MICROS({timestamp})"
+64:
+65:    raise ValueError("Improper scale for timestamp")
+66:
+67:
+68:def _unalias_pivot(expression: exp.Expression) -> exp.Expression:
+69:    """
+70:    Spark doesn't allow PIVOT aliases, so we ne
+...[truncated 1626 chars]
+
+=== STEP 13 ===
+AGENT:
+The `_map_sql` function in the `spark2.py` file has been updated to handle the `Map` expression correctly and avoid the KeyError. Now, let's run the `reproduce.py` script again to see if the issue has been resolved.
+
+```
+python reproduce.py
+```
+OBSERVATION:
+Your command ran successfully and did not produce any output.
+(Open file: /sqlglot/sqlglot/dialects/spark2.py)
+(Current directory: /sqlglot)
+bash-$
+
+=== STEP 14 ===
+AGENT:
+The script ran successfully without any errors, which indicates that the issue has been resolved. Let's clean up by removing the reproduce.py file since it is no longer needed.
+
+```
+rm reproduce.py
+```
+OBSERVATION:
+Your command ran successfully and did not produce any output.
+(Open file: /sqlglot/sqlglot/dialects/spark2.py)
+(Current directory: /sqlglot)
+bash-$
+
+=== STEP 15 ===
+AGENT:
+The `reproduce.py` file has been removed successfully. Now that we have fixed the issue and verified the solution, we should submit our changes to the code base.
+
+```
+submit
+```
+
+=== FINAL PATCH ===
+
+diff --git a/sqlglot/dialects/spark2.py b/sqlglot/dialects/spark2.py
+index b8ba78ba..b8c86087 100644
+--- a/sqlglot/dialects/spark2.py
++++ b/sqlglot/dialects/spark2.py
+@@ -32,11 +32,12 @@ def _create_sql(self: Hive.Generator, e: exp.Create) -> str:
+ 
+ 
+ def _map_sql(self: Hive.Generator, expression: exp.Map) -> str:
++    if not expression.args:
++        return "MAP()"
+     keys = self.sql(expression.args["keys"])
+     values = self.sql(expression.args["values"])
+     return f"MAP_FROM_ARRAYS({keys}, {values})"
+ 
+-
+ def _parse_as_cast(to_type: str) -> t.Callable[[t.List], exp.Expression]:
+     return lambda args: exp.Cast(this=seq_get(args, 0), to=exp.DataType.build(to_type))
+ 
+diff --git a/sqlglot/parser.py b/sqlglot/parser.py
+index d1803891..9108c18a 100644
+--- a/sqlglot/parser.py
++++ b/sqlglot/parser.py
+@@ -18,21 +18,20 @@ logger = logging.getLogger("sqlglot")
+ 
+ 
+ def parse_var_map(args: t.List) -> exp.StarMap | exp.VarMap:
++    if len(args) == 0:
++        return exp.VarMap(keys=exp.Array(expressions=[]), values=exp.Array(expressions=[]))
+     if len(args) == 1 and args[0].is_star:
+         return exp.StarMap(this=args[0])
+-
+     keys = []
+     values = []
+     for i in range(0, len(args), 2):
+         keys.append(args[i])
+         values.append(args[i + 1])
+-
+     return exp.VarMap(
+         keys=exp.Array(expressions=keys),
+         values=exp.Array(expressions=values),
+     )
+ 
+-
+ def parse_like(args: t.List) -> exp.Escape | exp.Like:
+     like = exp.Like(this=seq_get(args, 1), expression=seq_get(args, 0))
+     return exp.Escape(this=like, expression=seq_get(args, 2)) if len(args) > 2 else like

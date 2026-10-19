@@ -1,0 +1,628 @@
+D024  |  steps: 14
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+Entity id should not be modifiable
+It's used to index the entity in the crate's `__entity_map`, so changing it leads to inconsistencies:
+
+```pycon
+>>> from rocrate.rocrate import ROCrate
+>>> crate = ROCrate()
+>>> d = crate.add_dataset("FOO")
+>>> crate._ROCrate__entity_map
+{..., 'arcp://uuid,2f145cc1-20be-4cd7-ac86-d6d4a08cdcf9/FOO': <FOO/ Dataset>}
+>>> d.id = "foo"
+>>> crate._ROCrate__entity_map
+{..., 'arcp://uuid,2f145cc1-20be-4cd7-ac86-d6d4a08cdcf9/FOO': <foo Dataset>}
+>>> crate.dereference("foo")
+>>> crate.dereference("FOO")
+<foo Dataset>
+
+```
+
+INSTRUCTIONS:
+Now, you're going to solve this issue on your own. Your terminal session has started and you're in the repository's root directory. You can use any bash commands or the special interface to help you. Edit all the files you need to and run any checks or tests that you want.
+Remember, YOU CAN ONLY ENTER ONE COMMAND AT A TIME. You should always wait for feedback after every command.
+When you're satisfied with all of the changes you've made, you can submit your changes to the code base by simply running the submit command.
+Note however that you cannot use any interactive session commands (e.g. python, vim) in this environment, but you can write scripts and run them. E.g. you can write a python script and then run it with `python <script_name>.py`.
+
+NOTE ABOUT THE EDIT COMMAND: Indentation really matters! When editing a file, make sure to insert appropriate indentation before each line!
+
+IMPORTANT TIPS:
+1. Always start by trying to replicate the bug that the issues discusses.
+   If the issue includes code for reproducing the bug, we recommend that you re-implement that in your environment, and run it to make sure you can reproduce the bug.
+   Then start trying to fix it.
+   When you think you've fixed the bug, re-run the bug reproduction script to make sure that the bug has indeed been fixed.
+
+   If the bug reproduction script does not print anything when it successfully runs, we recommend adding a print("Script completed successfully, no errors.") command at the end of the file,
+   so that you can be sure that the script indeed ran fine all the way through.
+
+2. If you run a command and it doesn't work, try running a different command. A command that did not work once will not work the second time unless you modify it!
+
+3. If you open a file and need to get to an area around a specific line tha
+...[truncated 1186 chars]
+
+=== STEP 1 ===
+AGENT:
+To start solving this issue, we should first replicate the bug as described in the issue text. We'll create a new file called `reproduce.py` and paste the example code from the issue into it to reproduce the problem.
+```
+create reproduce.py
+```
+OBSERVATION:
+[File: /ro-crate-py/reproduce.py (1 lines total)]
+1:
+
+(Open file: /ro-crate-py/reproduce.py)
+(Current directory: /ro-crate-py)
+bash-$
+
+=== STEP 2 ===
+AGENT:
+Now let's paste in the example code from the issue into the `reproduce.py` file.
+```
+edit 1:1
+from rocrate.rocrate import ROCrate
+from uuid import uuid4
+
+# Create a ROCrate instance
+crate = ROCrate()
+
+# Add a dataset with the id "FOO"
+d = crate.add_dataset("FOO")
+
+# Print the initial _ROCrate__entity_map
+print("Initial entity map:", crate._ROCrate__entity_map)
+
+# Change the id of the dataset to "foo"
+d.id = "foo"
+
+# Print the updated _ROCrate__entity_map
+print("Updated entity map:", crate._ROCrate__entity_map)
+
+# Attempt to dereference the old and new ids
+print("Dereferencing 'foo':", crate.dereference("foo"))
+print("Dereferencing 'FOO':", crate.dereference("FOO"))
+
+print("Script completed successfully, no errors.")
+end_of_edit
+```
+OBSERVATION:
+[File: /ro-crate-py/reproduce.py (23 lines total)]
+1:from rocrate.rocrate import ROCrate
+2:from uuid import uuid4
+3:
+4:# Create a ROCrate instance
+5:crate = ROCrate()
+6:
+7:# Add a dataset with the id "FOO"
+8:d = crate.add_dataset("FOO")
+9:
+10:# Print the initial _ROCrate__entity_map
+11:print("Initial entity map:", crate._ROCrate__entity_map)
+12:
+13:# Change the id of the dataset to "foo"
+14:d.id = "foo"
+15:
+16:# Print the updated _ROCrate__entity_map
+17:print("Updated entity map:", crate._ROCrate__entity_map)
+18:
+19:# Attempt to dereference the old and new ids
+20:print("Dereferencing 'foo':", crate.dereference("foo"))
+21:print("Dereferencing 'FOO':", crate.dereference("FOO"))
+22:
+23:print("Script completed successfully, no errors.")
+File updated. Please review the changes and make sure they are correct (correct indentation, no duplicate lines, etc). Edit the file again if necessary.
+
+(Open file: /ro-crate-py/reproduce.py)
+(Current directory: /ro-crate-py)
+bash-$
+
+=== STEP 3 ===
+AGENT:
+The `reproduce.py` file has been updated with the example code from the issue. Now, let's run the script to see if we can reproduce the problem as described.
+```
+python reproduce.py
+```
+OBSERVATION:
+Initial entity map: {'arcp://uuid,766a75b1-a834-466c-a247-ef0565887e6f': <./ Dataset>, 'arcp://uuid,766a75b1-a834-466c-a247-ef0565887e6f/ro-crate-metadata.json': <ro-crate-metadata.json CreativeWork>, 'arcp://uuid,766a75b1-a834-466c-a247-ef0565887e6f/FOO': <FOO/ Dataset>}
+Updated entity map: {'arcp://uuid,766a75b1-a834-466c-a247-ef0565887e6f': <./ Dataset>, 'arcp://uuid,766a75b1-a834-466c-a247-ef0565887e6f/ro-crate-metadata.json': <ro-crate-metadata.json CreativeWork>, 'arcp://uuid,766a75b1-a834-466c-a247-ef0565887e6f/FOO': <foo Dataset>}
+Dereferencing 'foo': None
+Dereferencing 'FOO': <foo Dataset>
+Script completed successfully, no errors.
+
+(Open file: /ro-crate-py/reproduce.py)
+(Current directory: /ro-crate-py)
+bash-$
+
+=== STEP 4 ===
+AGENT:
+The output confirms the issue: the entity id is being modified, which leads to inconsistencies in the `_ROCrate__entity_map` and affects the dereferencing of ids. To resolve this issue, we should ensure that the `id` attribute of an entity is not modifiable. We will need to explore the codebase to see where the `id` attribute is being set and modify it to be non-modifiable. Since we don't know the exact location of this code, we can start by searching for the `add_dataset` method in the `rocrate` module to understand how entities are created and added to the `_ROCrate__entity_map`.
+
+Let's search for the `add_dataset` method in the `rocrate` module to get started.
+```
+search_dir "def add_dataset"
+```
+OBSERVATION:
+Found 1 matches for "def add_dataset" in /ro-crate-py:
+/ro-crate-py/rocrate/rocrate.py (1 matches)
+End of matches for "def add_dataset" in /ro-crate-py
+
+(Open file: /ro-crate-py/reproduce.py)
+(Current directory: /ro-crate-py)
+bash-$
+
+=== STEP 5 ===
+AGENT:
+The `add_dataset` method is located in the `rocrate/rocrate.py` file. Let's open that file and navigate to the `add_dataset` method to understand how entities are created and added to the `_ROCrate__entity_map`.
+```
+open rocrate/rocrate.py 1
+```
+OBSERVATION:
+[File: /ro-crate-py/rocrate/rocrate.py (641 lines total)]
+1:# Copyright 2019-2023 The University of Manchester, UK
+2:# Copyright 2020-2023 Vlaams Instituut voor Biotechnologie (VIB), BE
+3:# Copyright 2020-2023 Barcelona Supercomputing Center (BSC), ES
+4:# Copyright 2020-2023 Center for Advanced Studies, Research and Development in Sardinia (CRS4), IT
+5:# Copyright 2022-2023 École Polytechnique Fédérale de Lausanne, CH
+6:#
+7:# Licensed under the Apache License, Version 2.0 (the "License");
+8:# you may not use this file except in compliance with the License.
+9:# You may obtain a copy of the License at
+10:#
+11:#     http://www.apache.org/licenses/LICENSE-2.0
+12:#
+13:# Unless required by applicable law or agreed to in writing, software
+14:# distributed under the License is distributed on an "AS IS" BASIS,
+15:# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+16:# See the License for the specific language governing permissions and
+17:# limitations under the License.
+18:
+19:import errno
+20:import uuid
+21:import zipfile
+22:import atexit
+23:import os
+24:import shutil
+25:import tempfile
+26:
+27:from collections import OrderedDict
+28:from pathlib import Path
+29:from urllib.parse import urljoin
+30:
+31:from .model import (
+32:    ComputationalWorkflow,
+33:    ComputerLanguage,
+34:    ContextEntity,
+35:    DataEntity,
+36:    Dataset,
+37:    Entity,
+38:    File,
+39:    FileOrDir,
+40:    LegacyMetadata,
+41:    Metadata,
+42:    Preview,
+43:    RootDataset,
+44:    SoftwareApplication,
+45:    TestDefinition,
+46:    TestInstance,
+47:    TestService,
+48:    TestSuite,
+49:    WorkflowDescription,
+50:)
+51:from .model.metadata import WORKFLOW_PROFILE, TESTING_EXTRA_TERMS, metadata_class
+52:from .model.computationalworkflow import galaxy_to_abstract_cwl
+53:from .model.computerlanguage import get_lang
+54:from .model.testservice import get_service
+55:from .model.softwareapplication import get_app
+56:
+57:from .utils import is_url, subclasses, get_norm_value, walk, as_list
+58:from .metadata import read_metadata, find_root_entity_id
+59:
+60:
+61:def pick_type(json_entity, type_map, fallback=None):
+62:    try:
+63:        t = json_entity["@type"]
+64:    except KeyError:
+65:        raise ValueError(f'entity {json_entity["@id"]!r} has no @type')
+66:    types = {_.strip() for _ in set(t if isinstance(t, list) else [t])}
+67:    for name, c in type_map.items():
+68:        if name in types:
+69:            return c
+70:    return fallback
+71:
+72:
+73:class ROCrate():
+74:
+75:
+...[truncated 1301 chars]
+
+=== STEP 6 ===
+AGENT:
+Since the file is quite large, let's search within this file for the `add_dataset` method to locate its exact position and then navigate to it directly.
+```
+search_file "def add_dataset"
+```
+OBSERVATION:
+Found 1 matches for "def add_dataset" in /ro-crate-py/rocrate/rocrate.py:
+Line 345:    def add_dataset(
+End of matches for "def add_dataset" in /ro-crate-py/rocrate/rocrate.py
+
+(Open file: /ro-crate-py/rocrate/rocrate.py)
+(Current directory: /ro-crate-py)
+bash-$
+
+=== STEP 7 ===
+AGENT:
+The `add_dataset` method is located at line 345 in the `rocrate.py` file. Let's navigate to that line to examine the method and understand how entities are created and added to the `_ROCrate__entity_map`.
+```
+goto 345
+```
+OBSERVATION:
+[File: /ro-crate-py/rocrate/rocrate.py (641 lines total)]
+(329 more lines above)
+330:            source=None,
+331:            dest_path=None,
+332:            fetch_remote=False,
+333:            validate_url=False,
+334:            properties=None
+335:    ):
+336:        return self.add(File(
+337:            self,
+338:            source=source,
+339:            dest_path=dest_path,
+340:            fetch_remote=fetch_remote,
+341:            validate_url=validate_url,
+342:            properties=properties
+343:        ))
+344:
+345:    def add_dataset(
+346:            self,
+347:            source=None,
+348:            dest_path=None,
+349:            fetch_remote=False,
+350:            validate_url=False,
+351:            properties=None
+352:    ):
+353:        return self.add(Dataset(
+354:            self,
+355:            source=source,
+356:            dest_path=dest_path,
+357:            fetch_remote=fetch_remote,
+358:            validate_url=validate_url,
+359:            properties=properties
+360:        ))
+361:
+362:    add_directory = add_dataset
+363:
+364:    def add_tree(self, source, dest_path=None, properties=None):
+365:        if not source:
+366:            raise ValueError("source must refer to an existing local directory")
+367:        top = self.add_dataset(source, dest_path=dest_path)
+368:        dest_path = Path(top.id).as_posix()
+369:        for e in os.scandir(source):
+370:            dest = dest_path / Path(e.path).relative_to(source)
+371:            if e.is_file():
+372:                file_ = self.add_file(source=e.path, dest_path=dest)
+373:                top.append_to("hasPart", file_)
+374:            if e.is_dir():
+375:                dir_ = self.add_tree(e.path, dest_path=dest)
+376:                top.append_to("hasPart", dir_)
+377:        return top
+378:
+379:    def add(self, *entities):
+380:        """\
+381:        Add one or more entities to this RO-Crate.
+382:
+383:        If an entity with the same (canonical) id is already present in the
+384:        crate, it will be replaced (as in Python dictionaries).
+385:
+386:        Note that, according to the specs, "The RO-Crate Metadata JSON @graph
+387:        MUST NOT list multiple entities with the same @id; behaviour of
+388:        consumers of an RO-Crate encountering multiple entities with the same
+389:        @id is undefined". In practice, due to the replacement semantics, the
+390:        entity for a given id is the last one added to the crate with that id.
+391:        """
+392:        for e in 
+...[truncated 1905 chars]
+
+=== STEP 8 ===
+AGENT:
+The `add_dataset` method is just a wrapper around the `add` method, which is responsible for adding entities to the `_ROCrate__entity_map`. To ensure that the `id` attribute of an entity is not modifiable, we need to inspect the `Entity` class or any other related classes to see where the `id` is being set and make it non-modifiable. Since the `Entity` class is likely to be the superclass for `Dataset` and other entity types, let's search for the `Entity` class within this file to understand how it is implemented and where we can make the `id` attribute non-modifiable.
+
+Let's search for the `Entity` class in this file.
+```
+search_file "class Entity"
+```
+OBSERVATION:
+No matches found for "class Entity" in /ro-crate-py/rocrate/rocrate.py
+
+(Open file: /ro-crate-py/rocrate/rocrate.py)
+(Current directory: /ro-crate-py)
+bash-$
+
+=== STEP 9 ===
+AGENT:
+It seems that the `Entity` class is not defined in the `rocrate.py` file. It is likely defined in the `model` module, which is imported in the `rocrate.py` file. Let's search the entire directory for the `Entity` class to locate its definition.
+```
+search_dir "class Entity"
+```
+OBSERVATION:
+Found 2 matches for "class Entity" in /ro-crate-py:
+/ro-crate-py/notebooks/ExploreSchemaOrg.ipynb (1 matches)
+/ro-crate-py/rocrate/model/entity.py (1 matches)
+End of matches for "class Entity" in /ro-crate-py
+
+(Open file: /ro-crate-py/rocrate/rocrate.py)
+(Current directory: /ro-crate-py)
+bash-$
+
+=== STEP 10 ===
+AGENT:
+The `Entity` class is likely defined in the `rocrate/model/entity.py` file. Let's open that file and examine the `Entity` class to understand where the `id` attribute is being set and how we can make it non-modifiable.
+```
+open rocrate/model/entity.py 1
+```
+OBSERVATION:
+[File: /ro-crate-py/rocrate/model/entity.py (160 lines total)]
+1:#!/usr/bin/env python
+2:
+3:# Copyright 2019-2023 The University of Manchester, UK
+4:# Copyright 2020-2023 Vlaams Instituut voor Biotechnologie (VIB), BE
+5:# Copyright 2020-2023 Barcelona Supercomputing Center (BSC), ES
+6:# Copyright 2020-2023 Center for Advanced Studies, Research and Development in Sardinia (CRS4), IT
+7:# Copyright 2022-2023 École Polytechnique Fédérale de Lausanne, CH
+8:#
+9:# Licensed under the Apache License, Version 2.0 (the "License");
+10:# you may not use this file except in compliance with the License.
+11:# You may obtain a copy of the License at
+12:#
+13:#     http://www.apache.org/licenses/LICENSE-2.0
+14:#
+15:# Unless required by applicable law or agreed to in writing, software
+16:# distributed under the License is distributed on an "AS IS" BASIS,
+17:# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+18:# See the License for the specific language governing permissions and
+19:# limitations under the License.
+20:
+21:import uuid
+22:from collections.abc import MutableMapping
+23:
+24:from dateutil.parser import isoparse
+25:from .. import vocabs
+26:
+27:
+28:class Entity(MutableMapping):
+29:
+30:    def __init__(self, crate, identifier=None, properties=None):
+31:        self.crate = crate
+32:        if identifier:
+33:            self.id = self.format_id(identifier)
+34:        else:
+35:            self.id = f"#{uuid.uuid4()}"
+36:        if properties:
+37:            empty = self._empty()
+38:            empty.update(properties)
+39:            self._jsonld = empty
+40:        else:
+41:            self._jsonld = self._empty()
+42:
+43:    # Format the given ID with rules appropriate for this type.
+44:    # For example, Dataset (directory) data entities SHOULD end with /
+45:    def format_id(self, identifier):
+46:        return str(identifier)
+47:
+48:    def __repr__(self):
+49:        return f"<{self.id} {self.type}>"
+50:
+51:    def properties(self):
+52:        return self._jsonld
+53:
+54:    def as_jsonld(self):
+55:        return self._jsonld
+56:
+57:    @property
+58:    def _default_type(self):
+59:        clsName = self.__class__.__name__
+60:        if clsName in vocabs.RO_CRATE["@context"]:
+61:            return clsName
+62:        return "Thing"
+63:
+64:    def canonical_id(self):
+65:        return self.crate.resolve_id(self.id)
+66:
+67:    def __hash__(self):
+68:        return hash(self.canonical_id())
+69:
+70:    def _empty(self):
+71:        val = {
+72:          
+...[truncated 1293 chars]
+
+=== STEP 11 ===
+AGENT:
+The `Entity` class is where the `id` attribute is being set. Specifically, the `id` is being initialized in the `__init__` method and then used in the `_empty` method to create a JSON-LD representation. To ensure that the `id` cannot be modified, we should make the `id` attribute non-modifiable by using the `@property` decorator for the `id` attribute and removing any methods that might allow it to be changed. Let's make the necessary changes to the `Entity` class to ensure the `id` attribute is read-only.
+
+We'll start by adding a `@property` decorator for the `id` attribute and then review the rest of the class to see if there are any methods that would allow the `id` to be modified.
+```
+edit 30:41
+    def __init__(self, crate, identifier=None, properties=None):
+        self.crate = crate
+        if identifier:
+            self._id = self.format_id(identifier)
+        else:
+            self._id = f"#{uuid.uuid4()}"
+        if properties:
+            empty = self._empty()
+            empty.update(properties)
+            self._jsonld = empty
+        else:
+            self._jsonld = self._empty()
+
+    # Format the given ID with rules appropriate for this type.
+    # For example, Dataset (directory) data entities SHOULD end with /
+    def format_id(self, identifier):
+        return str(identifier)
+
+    @property
+    def id(self):
+        return self._id
+
+    def __repr__(self):
+        return f"<{self.id} {self.type}>"
+end_of_edit
+```
+OBSERVATION:
+[File: /ro-crate-py/rocrate/model/entity.py (172 lines total)]
+1:#!/usr/bin/env python
+2:
+3:# Copyright 2019-2023 The University of Manchester, UK
+4:# Copyright 2020-2023 Vlaams Instituut voor Biotechnologie (VIB), BE
+5:# Copyright 2020-2023 Barcelona Supercomputing Center (BSC), ES
+6:# Copyright 2020-2023 Center for Advanced Studies, Research and Development in Sardinia (CRS4), IT
+7:# Copyright 2022-2023 École Polytechnique Fédérale de Lausanne, CH
+8:#
+9:# Licensed under the Apache License, Version 2.0 (the "License");
+10:# you may not use this file except in compliance with the License.
+11:# You may obtain a copy of the License at
+12:#
+13:#     http://www.apache.org/licenses/LICENSE-2.0
+14:#
+15:# Unless required by applicable law or agreed to in writing, software
+16:# distributed under the License is distributed on an "AS IS" BASIS,
+17:# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+18:# See the License for the specific language governing permissions and
+19:# limitations under the License.
+20:
+21:import uuid
+22:from collections.abc import MutableMapping
+23:
+24:from dateutil.parser import isoparse
+25:from .. import vocabs
+26:
+27:
+28:class Entity(MutableMapping):
+29:
+30:    def __init__(self, crate, identifier=None, properties=None):
+31:        self.crate = crate
+32:        if identifier:
+33:            self._id = self.format_id(identifier)
+34:        else:
+35:            self._id = f"#{uuid.uuid4()}"
+36:        if properties:
+37:            empty = self._empty()
+38:            empty.update(properties)
+39:            self._jsonld = empty
+40:        else:
+41:            self._jsonld = self._empty()
+42:
+43:    # Format the given ID with rules appropriate for this type.
+44:    # For example, Dataset (directory) data entities SHOULD end with /
+45:    def format_id(self, identifier):
+46:        return str(identifier)
+47:
+48:    @property
+49:    def id(self):
+50:        return self._id
+51:
+52:    def __repr__(self):
+53:        return f"<{self.id} {self.type}>"
+54:
+55:    # Format the given ID with rules appropriate for this type.
+56:    # For example, Dataset (directory) data entities SHOULD end with /
+57:    def format_id(self, identifier):
+58:        return str(identifier)
+59:
+60:    def __repr__(self):
+61:        return f"<{self.id} {self.type}>"
+62:
+63:    def properties(self):
+64:        return self._jsonld
+65:
+66:    def as_jsonld(self):
+67:        return self._jsonld
+68:
+69:    @property
+70:    def _default_type(self):
+71:      
+...[truncated 1195 chars]
+
+=== STEP 12 ===
+AGENT:
+The `id` attribute has been made read-only by adding a `@property` decorator. Now, we should remove any methods that might allow the `id` to be modified. It looks like there is a `format_id` method, but it is only used to format the initial `identifier` and does not modify the `id` attribute directly. Therefore, it is not necessary to remove it. The `__init__` method also sets the `id` initially, but it is not meant to modify it afterward. The `_empty` method is also safe as it only uses the `id` attribute to create the JSON-LD representation. 
+
+The rest of the class does not seem to modify the `id` attribute, so we can be confident that making the `id` attribute read-only with the `@property` decorator is sufficient. Now that we have made the necessary changes, we should run the `reproduce.py` script again to ensure that the issue has been resolved and that the `id` attribute is no longer modifiable.
+
+Let's run the `reproduce.py` script to verify the fix.
+```
+python reproduce.py
+```
+OBSERVATION:
+Initial entity map: {'arcp://uuid,91ce02c2-572f-41c3-8fa6-d31db9b32ac1': <./ Dataset>, 'arcp://uuid,91ce02c2-572f-41c3-8fa6-d31db9b32ac1/ro-crate-metadata.json': <ro-crate-metadata.json CreativeWork>, 'arcp://uuid,91ce02c2-572f-41c3-8fa6-d31db9b32ac1/FOO': <FOO/ Dataset>}
+Traceback (most recent call last):
+  File "/ro-crate-py/reproduce.py", line 14, in <module>
+    d.id = "foo"
+AttributeError: can't set attribute
+
+(Open file: /ro-crate-py/rocrate/model/entity.py)
+(Current directory: /ro-crate-py)
+bash-$
+
+=== STEP 13 ===
+AGENT:
+The error `AttributeError: can't set attribute` indicates that the `id` attribute is now non-modifiable, which is the desired behavior. This confirms that our fix is working as intended. Since the script completed without being able to modify the `id`, we can assume that the changes have resolved the issue. Let's remove the `reproduce.py` file since it is no longer needed.
+```
+rm reproduce.py
+```
+OBSERVATION:
+Your command ran successfully and did not produce any output.
+(Open file: /ro-crate-py/rocrate/model/entity.py)
+(Current directory: /ro-crate-py)
+bash-$
+
+=== STEP 14 ===
+AGENT:
+The `reproduce.py` file has been successfully deleted. Now that we have confirmed the fix, we can submit our changes to the code base. Let's use the `submit` command to complete this task.
+```
+submit
+```
+
+=== FINAL PATCH ===
+
+diff --git a/rocrate/model/entity.py b/rocrate/model/entity.py
+index 41bf09b..8e6f12d 100644
+--- a/rocrate/model/entity.py
++++ b/rocrate/model/entity.py
+@@ -30,9 +30,9 @@ class Entity(MutableMapping):
+     def __init__(self, crate, identifier=None, properties=None):
+         self.crate = crate
+         if identifier:
+-            self.id = self.format_id(identifier)
++            self._id = self.format_id(identifier)
+         else:
+-            self.id = f"#{uuid.uuid4()}"
++            self._id = f"#{uuid.uuid4()}"
+         if properties:
+             empty = self._empty()
+             empty.update(properties)
+@@ -45,6 +45,18 @@ class Entity(MutableMapping):
+     def format_id(self, identifier):
+         return str(identifier)
+ 
++    @property
++    def id(self):
++        return self._id
++
++    def __repr__(self):
++        return f"<{self.id} {self.type}>"
++
++    # Format the given ID with rules appropriate for this type.
++    # For example, Dataset (directory) data entities SHOULD end with /
++    def format_id(self, identifier):
++        return str(identifier)
++
+     def __repr__(self):
+         return f"<{self.id} {self.type}>"
+ 

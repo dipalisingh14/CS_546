@@ -1,0 +1,7 @@
+label_id,annotator,n_steps,trajectory_file,verdict,bug_type,first_bad_step,note
+D005,Rayyan,12,trajectories/D005.txt,,,,
+D011,Rayyan,18,trajectories/D011.txt,,,,
+D017,Rayyan,13,trajectories/D017.txt,,,,
+D023,Rayyan,7,trajectories/D023.txt,,,,
+D029,Rayyan,9,trajectories/D029.txt,,,,
+D035,Rayyan,15,trajectories/D035.txt,,,,

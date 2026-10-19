@@ -1,0 +1,8 @@
+label_id,annotator,n_steps,trajectory_file,verdict,bug_type,first_bad_step,note
+D002,Aditya,24,trajectories/D002.txt,,,,
+D008,Aditya,16,trajectories/D008.txt,,,,
+D014,Aditya,10,trajectories/D014.txt,,,,
+D020,Aditya,19,trajectories/D020.txt,,,,
+D026,Aditya,11,trajectories/D026.txt,,,,
+D032,Aditya,7,trajectories/D032.txt,,,,
+D038,Aditya,15,trajectories/D038.txt,,,,

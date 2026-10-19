@@ -1,0 +1,621 @@
+G024  |  steps: 16
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+Messagetype27 lat/long should be signed
+https://github.com/M0r13n/pyais/blob/21da419607a512256e3cfe9abc852738aa8c2599/pyais/messages.py#L1362-L1363
+
+Discovered this while testing, seemed my numbers were off by half and never negative. Doing more testing today. I'm no ais expert but it seems like a bug.
+
+INSTRUCTIONS:
+Now, you're going to solve this issue on your own. Your terminal session has started and you're in the repository's root directory. You can use any bash commands or the special interface to help you. Edit all the files you need to and run any checks or tests that you want.
+Remember, YOU CAN ONLY ENTER ONE COMMAND AT A TIME. You should always wait for feedback after every command.
+When you're satisfied with all of the changes you've made, you can submit your changes to the code base by simply running the submit command.
+Note however that you cannot use any interactive session commands (e.g. python, vim) in this environment, but you can write scripts and run them. E.g. you can write a python script and then run it with `python <script_name>.py`.
+
+NOTE ABOUT THE EDIT COMMAND: Indentation really matters! When editing a file, make sure to insert appropriate indentation before each line!
+
+IMPORTANT TIPS:
+1. Always start by trying to replicate the bug that the issues discusses.
+   If the issue includes code for reproducing the bug, we recommend that you re-implement that in your environment, and run it to make sure you can reproduce the bug.
+   Then start trying to fix it.
+   When you think you've fixed the bug, re-run the bug reproduction script to make sure that the bug has indeed been fixed.
+
+   If the bug reproduction script does not print anything when it successfully runs, we recommend adding a print("Script completed successfully, no errors.") command at the end of the file,
+   so that you can be sure that the script indeed ran fine all the way through.
+
+2. If you run a command and it doesn't work, try running a different command. A command that did not work once will not work the second time unless you modify it!
+
+3. If you open a file and need to get to an area around a specific line that is not in the first 100 lines, say line 583, don't just use the scroll_down command multiple times. Instead, use the goto 583 command. It's much quicker.
+
+4. If the bug reproduction script requires inputting/reading a specific file, such as buggy-input.png, an
+...[truncated 918 chars]
+
+=== STEP 1 ===
+AGENT:
+First, let's navigate to the specific lines in the `messages.py` file to see the relevant code. The issue points to lines 1362-1363. We should open the `messages.py` file and go to line 1362 to see the relevant code for the `TimeDelta` serialization.
+```
+open pyais/messages.py 1362
+```
+OBSERVATION:
+[File: /pyais/pyais/messages.py (1430 lines total)]
+(1330 more lines above)
+1331:
+1332:    @classmethod
+1333:    def from_bitarray(cls, bit_arr: bitarray) -> "ANY_MESSAGE":
+1334:        addressed: int = get_int(bit_arr, 38, 39)
+1335:        structured: int = get_int(bit_arr, 39, 40)
+1336:
+1337:        if addressed:
+1338:            if structured:
+1339:                return MessageType26AddressedStructured.from_bitarray(bit_arr)
+1340:            else:
+1341:                return MessageType26BroadcastStructured.from_bitarray(bit_arr)
+1342:        else:
+1343:            if structured:
+1344:                return MessageType26AddressedUnstructured.from_bitarray(bit_arr)
+1345:            else:
+1346:                return MessageType26BroadcastUnstructured.from_bitarray(bit_arr)
+1347:
+1348:
+1349:@attr.s(slots=True)
+1350:class MessageType27(Payload):
+1351:    """
+1352:    Long Range AIS Broadcast message
+1353:    Src: https://gpsd.gitlab.io/gpsd/AIVDM.html#_type_27_long_range_ais_broadcast_message
+1354:    """
+1355:    msg_type = bit_field(6, int, default=27, signed=False)
+1356:    repeat = bit_field(2, int, default=0, signed=False)
+1357:    mmsi = bit_field(30, int, from_converter=from_mmsi)
+1358:
+1359:    accuracy = bit_field(1, bool, default=0, signed=False)
+1360:    raim = bit_field(1, bool, default=0, signed=False)
+1361:    status = bit_field(4, int, default=0, from_converter=NavigationStatus, to_converter=NavigationStatus, signed=False)
+1362:    lon = bit_field(18, float, from_converter=from_lat_lon_600, to_converter=to_lat_lon_600, default=0)
+1363:    lat = bit_field(17, float, from_converter=from_lat_lon_600, to_converter=to_lat_lon_600, default=0)
+1364:    speed = bit_field(6, float, default=0, signed=False)
+1365:    course = bit_field(9, float, default=0, signed=False)
+1366:    gnss = bit_field(1, bool, default=0, signed=False)
+1367:    spare_1 = bit_field(1, bytes, default=b'')
+1368:
+1369:
+1370:MSG_CLASS = {
+1371:    0: MessageType1,  # there are messages with a zero (0) as an id. these seem to be the same as type 1 messages
+1372:    1: MessageType1,
+1373:    2: MessageType2,
+1374:    3: MessageType3,
+1375:    4: MessageType4,
+1376:    5: MessageType5,
+1377:    6: MessageType6,
+1378:    7: MessageType7,
+1379:    8: MessageType8,
+1380:    9: MessageType9,
+1381:    10: MessageType10,
+1382:    11: MessageType11,
+1383:    12: MessageType12,
+1384:    13: MessageType13,
+1385:    14: MessageType14,
+1386:    15: MessageType15,
+1387:    16: MessageType16,
+138
+...[truncated 1112 chars]
+
+=== STEP 2 ===
+AGENT:
+We are now looking at the relevant section of the `messages.py` file where the `TimeDelta` serialization occurs. The issue suggests that the `lon` and `lat` fields should be signed, but the current implementation does not seem to handle the sign correctly. 
+
+To fix this issue, we need to ensure that the `lon` and `lat` fields can represent negative values. The `bit_field` function is used to define these fields, and it does not seem to have a signed parameter like some of the other fields do. This might be the cause of the issue. Let's investigate further by looking at the `bit_field` function implementation. We should scroll up to find the `bit_field` function in this file or use the `search_file` command to locate it.
+
+```
+search_file "def bit_field"
+```
+OBSERVATION:
+Found 1 matches for "def bit_field" in /pyais/pyais/messages.py:
+Line 108:def bit_field(width: int, d_type: typing.Type[typing.Any],
+End of matches for "def bit_field" in /pyais/pyais/messages.py
+
+(Open file: /pyais/pyais/messages.py)
+(Current directory: /pyais)
+bash-$
+
+=== STEP 3 ===
+AGENT:
+We have found the `bit_field` function at line 108 in the `messages.py` file. Let's navigate to that line to examine the function and understand how it handles the sign of the fields.
+```
+goto 108
+```
+OBSERVATION:
+[File: /pyais/pyais/messages.py (1430 lines total)]
+(92 more lines above)
+93:                raise InvalidNMEAMessageException(
+94:                    "Number of sequential message ID exceeds limit of 9 total sentences."
+95:                )
+96:        except ValueError:
+97:            raise InvalidNMEAMessageException(
+98:                "Invalid  sequential message ID. No Number."
+99:            )
+100:
+101:    # It should not have more than 82 chars of payload
+102:    if len(values[5]) > 82:
+103:        raise InvalidNMEAMessageException(
+104:            f"{msg.decode('utf-8')} has more than 82 characters of payload."
+105:        )
+106:
+107:
+108:def bit_field(width: int, d_type: typing.Type[typing.Any],
+109:              from_converter: typing.Optional[typing.Callable[[typing.Any], typing.Any]] = None,
+110:              to_converter: typing.Optional[typing.Callable[[typing.Any], typing.Any]] = None,
+111:              default: typing.Optional[typing.Any] = None,
+112:              signed: bool = False,
+113:              **kwargs: typing.Any) -> typing.Any:
+114:    """
+115:    Simple wrapper around the attr.ib interface to be used in conjunction with the Payload class.
+116:
+117:    @param width:               The bit-width of the field.
+118:    @param d_type:              The datatype of the field used while decoding
+119:    @param from_converter:      Optional converter function called **before** encoding
+120:    @param to_converter:        Optional converter function called **after** decoding
+121:    @param default:             Optional default value to be used when no value is explicitly passed.
+122:    @param signed:              Set to true if the value is a signed integer
+123:    @return:                    An attr.ib field instance.
+124:    """
+125:    return attr.ib(
+126:        metadata={
+127:            'width': width,
+128:            'd_type': d_type,
+129:            'from_converter': from_converter,
+130:            'to_converter': to_converter,
+131:            'signed': signed,
+132:            'default': default,
+133:        },
+134:        **kwargs
+135:    )
+136:
+137:
+138:ENUM_FIELDS = {'status', 'maneuver', 'epfd', 'ship_type', 'aid_type', 'station_type', 'txrx', 'interval'}
+139:
+140:
+141:class JSONEncoder(json.JSONEncoder):
+142:    """Custom JSON encoder to handle bytes objects"""
+143:
+144:    def default(self, obj: typing.Any) -> typing.Any:
+145:        if isinstance(obj, bytes):
+146:            return b64encode_str(obj)
+147:        return jso
+...[truncated 1302 chars]
+
+=== STEP 4 ===
+AGENT:
+We have examined the `bit_field` function, and it does have a `signed` parameter which should allow the fields to represent negative values. However, the `lon` and `lat` fields are not currently using this parameter. We need to update the `lon` and `lat` field definitions to include `signed=True` in order to fix the issue.
+
+Let's go back to lines 1362-1363 in the `messages.py` file and update the `lon` and `lat` field definitions to include the `signed` parameter.
+```
+goto 1362
+```
+OBSERVATION:
+[File: /pyais/pyais/messages.py (1430 lines total)]
+(1330 more lines above)
+1331:
+1332:    @classmethod
+1333:    def from_bitarray(cls, bit_arr: bitarray) -> "ANY_MESSAGE":
+1334:        addressed: int = get_int(bit_arr, 38, 39)
+1335:        structured: int = get_int(bit_arr, 39, 40)
+1336:
+1337:        if addressed:
+1338:            if structured:
+1339:                return MessageType26AddressedStructured.from_bitarray(bit_arr)
+1340:            else:
+1341:                return MessageType26BroadcastStructured.from_bitarray(bit_arr)
+1342:        else:
+1343:            if structured:
+1344:                return MessageType26AddressedUnstructured.from_bitarray(bit_arr)
+1345:            else:
+1346:                return MessageType26BroadcastUnstructured.from_bitarray(bit_arr)
+1347:
+1348:
+1349:@attr.s(slots=True)
+1350:class MessageType27(Payload):
+1351:    """
+1352:    Long Range AIS Broadcast message
+1353:    Src: https://gpsd.gitlab.io/gpsd/AIVDM.html#_type_27_long_range_ais_broadcast_message
+1354:    """
+1355:    msg_type = bit_field(6, int, default=27, signed=False)
+1356:    repeat = bit_field(2, int, default=0, signed=False)
+1357:    mmsi = bit_field(30, int, from_converter=from_mmsi)
+1358:
+1359:    accuracy = bit_field(1, bool, default=0, signed=False)
+1360:    raim = bit_field(1, bool, default=0, signed=False)
+1361:    status = bit_field(4, int, default=0, from_converter=NavigationStatus, to_converter=NavigationStatus, signed=False)
+1362:    lon = bit_field(18, float, from_converter=from_lat_lon_600, to_converter=to_lat_lon_600, default=0)
+1363:    lat = bit_field(17, float, from_converter=from_lat_lon_600, to_converter=to_lat_lon_600, default=0)
+1364:    speed = bit_field(6, float, default=0, signed=False)
+1365:    course = bit_field(9, float, default=0, signed=False)
+1366:    gnss = bit_field(1, bool, default=0, signed=False)
+1367:    spare_1 = bit_field(1, bytes, default=b'')
+1368:
+1369:
+1370:MSG_CLASS = {
+1371:    0: MessageType1,  # there are messages with a zero (0) as an id. these seem to be the same as type 1 messages
+1372:    1: MessageType1,
+1373:    2: MessageType2,
+1374:    3: MessageType3,
+1375:    4: MessageType4,
+1376:    5: MessageType5,
+1377:    6: MessageType6,
+1378:    7: MessageType7,
+1379:    8: MessageType8,
+1380:    9: MessageType9,
+1381:    10: MessageType10,
+1382:    11: MessageType11,
+1383:    12: MessageType12,
+1384:    13: MessageType13,
+1385:    14: MessageType14,
+1386:    15: MessageType15,
+1387:    16: MessageType16,
+138
+...[truncated 1112 chars]
+
+=== STEP 5 ===
+AGENT:
+We are now ready to update the `lon` and `lat` field definitions to include the `signed` parameter. Let's make the necessary changes to the `lon` and `lat` fields to ensure they can represent negative values.
+```
+edit 1362:1363
+    lon = bit_field(18, float, from_converter=from_lat_lon_600, to_converter=to_lat_lon_600, default=0, signed=True)
+    lat = bit_field(17, float, from_converter=from_lat_lon_600, to_converter=to_lat_lon_600, default=0, signed=True)
+end_of_edit
+```
+OBSERVATION:
+[File: /pyais/pyais/messages.py (1430 lines total)]
+(1311 more lines above)
+1312:    I was not able find any real world occurrence of the type.
+1313:    Also documentation seems to vary. Use with caution.
+1314:    """
+1315:
+1316:    @classmethod
+1317:    def create(cls, **kwargs: typing.Union[str, float, int, bool, bytes]) -> "ANY_MESSAGE":
+1318:        addressed = kwargs.get('addressed', False)
+1319:        structured = kwargs.get('structured', False)
+1320:
+1321:        if addressed:
+1322:            if structured:
+1323:                return MessageType26AddressedStructured.create(**kwargs)
+1324:            else:
+1325:                return MessageType26BroadcastStructured.create(**kwargs)
+1326:        else:
+1327:            if structured:
+1328:                return MessageType26AddressedUnstructured.create(**kwargs)
+1329:            else:
+1330:                return MessageType26BroadcastUnstructured.create(**kwargs)
+1331:
+1332:    @classmethod
+1333:    def from_bitarray(cls, bit_arr: bitarray) -> "ANY_MESSAGE":
+1334:        addressed: int = get_int(bit_arr, 38, 39)
+1335:        structured: int = get_int(bit_arr, 39, 40)
+1336:
+1337:        if addressed:
+1338:            if structured:
+1339:                return MessageType26AddressedStructured.from_bitarray(bit_arr)
+1340:            else:
+1341:                return MessageType26BroadcastStructured.from_bitarray(bit_arr)
+1342:        else:
+1343:            if structured:
+1344:                return MessageType26AddressedUnstructured.from_bitarray(bit_arr)
+1345:            else:
+1346:                return MessageType26BroadcastUnstructured.from_bitarray(bit_arr)
+1347:
+1348:
+1349:@attr.s(slots=True)
+1350:class MessageType27(Payload):
+1351:    """
+1352:    Long Range AIS Broadcast message
+1353:    Src: https://gpsd.gitlab.io/gpsd/AIVDM.html#_type_27_long_range_ais_broadcast_message
+1354:    """
+1355:    msg_type = bit_field(6, int, default=27, signed=False)
+1356:    repeat = bit_field(2, int, default=0, signed=False)
+1357:    mmsi = bit_field(30, int, from_converter=from_mmsi)
+1358:
+1359:    accuracy = bit_field(1, bool, default=0, signed=False)
+1360:    raim = bit_field(1, bool, default=0, signed=False)
+1361:    status = bit_field(4, int, default=0, from_converter=NavigationStatus, to_converter=NavigationStatus, signed=False)
+1362:    lon = bit_field(18, float, from_converter=from_lat_lon_600, to_converter=to_lat_lon_600, default=0, signed=True)
+1363:    lat = bit_field(17, float, from_converter=from_l
+...[truncated 1733 chars]
+
+=== STEP 6 ===
+AGENT:
+The `lon` and `lat` fields have been updated to include the `signed` parameter, which should allow them to represent negative values. To ensure that this change has the desired effect, we should create a test script to simulate the scenario and verify the results. Let's create a new script file named `test_lat_lon.py` to test this functionality.
+```
+create test_lat_lon.py
+```
+OBSERVATION:
+[File: /pyais/test_lat_lon.py (1 lines total)]
+1:
+
+(Open file: /pyais/test_lat_lon.py)
+(Current directory: /pyais)
+bash-$
+
+=== STEP 7 ===
+AGENT:
+Now, let's add the test code to `test_lat_lon.py` to verify that the `lon` and `lat` fields can correctly represent negative values. We will simulate the scenario and print the results to check if the fields are correctly serialized and deserialized.
+```
+edit 1:1
+from pyais.messages import MessageType27
+from pyais.fields import bit_field
+
+# Test data
+lon = -79.342354
+lat = 43.654321
+
+# Create a MessageType27 instance
+msg = MessageType27(lon=lon, lat=lat)
+
+# Serialize the message
+bit_arr = msg.to_bitarray()
+
+# Deserialize the message
+msg_deserialized = MessageType27.from_bitarray(bit_arr)
+
+# Print the results
+print("Original lon:", lon)
+print("Original lat:", lat)
+print("Deserialized lon:", msg_deserialized.lon)
+print("Deserialized lat:", msg_deserialized.lat)
+
+print("Script completed successfully, no errors.")
+end_of_edit
+```
+OBSERVATION:
+[File: /pyais/test_lat_lon.py (23 lines total)]
+1:from pyais.messages import MessageType27
+2:from pyais.fields import bit_field
+3:
+4:# Test data
+5:lon = -79.342354
+6:lat = 43.654321
+7:
+8:# Create a MessageType27 instance
+9:msg = MessageType27(lon=lon, lat=lat)
+10:
+11:# Serialize the message
+12:bit_arr = msg.to_bitarray()
+13:
+14:# Deserialize the message
+15:msg_deserialized = MessageType27.from_bitarray(bit_arr)
+16:
+17:# Print the results
+18:print("Original lon:", lon)
+19:print("Original lat:", lat)
+20:print("Deserialized lon:", msg_deserialized.lon)
+21:print("Deserialized lat:", msg_deserialized.lat)
+22:
+23:print("Script completed successfully, no errors.")
+File updated. Please review the changes and make sure they are correct (correct indentation, no duplicate lines, etc). Edit the file again if necessary.
+
+(Open file: /pyais/test_lat_lon.py)
+(Current directory: /pyais)
+bash-$
+
+=== STEP 8 ===
+AGENT:
+The test script has been created. Now, let's run the `test_lat_lon.py` script to verify that the `lon` and `lat` fields can correctly represent negative values.
+```
+python test_lat_lon.py
+```
+OBSERVATION:
+Traceback (most recent call last):
+  File "/pyais/test_lat_lon.py", line 2, in <module>
+    from pyais.fields import bit_field
+ModuleNotFoundError: No module named 'pyais.fields'
+
+(Open file: /pyais/test_lat_lon.py)
+(Current directory: /pyais)
+bash-$
+
+=== STEP 9 ===
+AGENT:
+It seems that the `bit_field` function is not available in the `pyais.fields` module. Let's search for the `bit_field` function within the `pyais` directory to find the correct module where it is defined.
+```
+search_dir "def bit_field" pyais
+```
+OBSERVATION:
+Found 1 matches for "def bit_field" in /pyais/pyais:
+/pyais/pyais/messages.py (1 matches)
+End of matches for "def bit_field" in /pyais/pyais
+
+(Open file: /pyais/test_lat_lon.py)
+(Current directory: /pyais)
+bash-$
+
+=== STEP 10 ===
+AGENT:
+The `bit_field` function is actually defined in the `pyais.messages` module, not in a separate `fields` module. Let's update the test script to import `bit_field` from the correct module.
+```
+edit 2:2
+from pyais.fields import bit_field  # incorrect module
+end_of_edit
+```
+OBSERVATION:
+[File: /pyais/test_lat_lon.py (23 lines total)]
+1:from pyais.messages import MessageType27
+2:from pyais.fields import bit_field  # incorrect module
+3:
+4:# Test data
+5:lon = -79.342354
+6:lat = 43.654321
+7:
+8:# Create a MessageType27 instance
+9:msg = MessageType27(lon=lon, lat=lat)
+10:
+11:# Serialize the message
+12:bit_arr = msg.to_bitarray()
+13:
+14:# Deserialize the message
+15:msg_deserialized = MessageType27.from_bitarray(bit_arr)
+16:
+17:# Print the results
+18:print("Original lon:", lon)
+19:print("Original lat:", lat)
+20:print("Deserialized lon:", msg_deserialized.lon)
+21:print("Deserialized lat:", msg_deserialized.lat)
+22:
+23:print("Script completed successfully, no errors.")
+File updated. Please review the changes and make sure they are correct (correct indentation, no duplicate lines, etc). Edit the file again if necessary.
+
+(Open file: /pyais/test_lat_lon.py)
+(Current directory: /pyais)
+bash-$
+
+=== STEP 11 ===
+AGENT:
+Let's correct the import statement to use the correct module for the `bit_field` function.
+```
+edit 2:2
+from pyais.messages import bit_field  # correct module
+end_of_edit
+```
+OBSERVATION:
+[File: /pyais/test_lat_lon.py (23 lines total)]
+1:from pyais.messages import MessageType27
+2:from pyais.messages import bit_field  # correct module
+3:
+4:# Test data
+5:lon = -79.342354
+6:lat = 43.654321
+7:
+8:# Create a MessageType27 instance
+9:msg = MessageType27(lon=lon, lat=lat)
+10:
+11:# Serialize the message
+12:bit_arr = msg.to_bitarray()
+13:
+14:# Deserialize the message
+15:msg_deserialized = MessageType27.from_bitarray(bit_arr)
+16:
+17:# Print the results
+18:print("Original lon:", lon)
+19:print("Original lat:", lat)
+20:print("Deserialized lon:", msg_deserialized.lon)
+21:print("Deserialized lat:", msg_deserialized.lat)
+22:
+23:print("Script completed successfully, no errors.")
+File updated. Please review the changes and make sure they are correct (correct indentation, no duplicate lines, etc). Edit the file again if necessary.
+
+(Open file: /pyais/test_lat_lon.py)
+(Current directory: /pyais)
+bash-$
+
+=== STEP 12 ===
+AGENT:
+The import statement has been corrected. Let's run the `test_lat_lon.py` script again to verify that the `lon` and `lat` fields can correctly represent negative values.
+```
+python test_lat_lon.py
+```
+OBSERVATION:
+Traceback (most recent call last):
+  File "/pyais/test_lat_lon.py", line 9, in <module>
+    msg = MessageType27(lon=lon, lat=lat)
+TypeError: __init__() missing 10 required positional arguments: 'msg_type', 'repeat', 'mmsi', 'accuracy', 'raim', 'status', 'speed', 'course', 'gnss', and 'spare_1'
+
+(Open file: /pyais/test_lat_lon.py)
+(Current directory: /pyais)
+bash-$
+
+=== STEP 13 ===
+AGENT:
+The error indicates that the `MessageType27` class requires more arguments to initialize an instance. We need to provide values for all the required fields, not just `lon` and `lat`. Let's update the test script to include default values for the other required fields.
+
+```
+edit 9:9
+msg = MessageType27(msg_type=27, repeat=0, mmsi=123456789, accuracy=False, raim=False, status=0, lon=lon, lat=lat, speed=0, course=0, gnss=False, spare_1=b'')
+end_of_edit
+```
+OBSERVATION:
+[File: /pyais/test_lat_lon.py (23 lines total)]
+1:from pyais.messages import MessageType27
+2:from pyais.messages import bit_field  # correct module
+3:
+4:# Test data
+5:lon = -79.342354
+6:lat = 43.654321
+7:
+8:# Create a MessageType27 instance
+9:msg = MessageType27(msg_type=27, repeat=0, mmsi=123456789, accuracy=False, raim=False, status=0, lon=lon, lat=lat, speed=0, course=0, gnss=False, spare_1=b'')
+10:
+11:# Serialize the message
+12:bit_arr = msg.to_bitarray()
+13:
+14:# Deserialize the message
+15:msg_deserialized = MessageType27.from_bitarray(bit_arr)
+16:
+17:# Print the results
+18:print("Original lon:", lon)
+19:print("Original lat:", lat)
+20:print("Deserialized lon:", msg_deserialized.lon)
+21:print("Deserialized lat:", msg_deserialized.lat)
+22:
+23:print("Script completed successfully, no errors.")
+File updated. Please review the changes and make sure they are correct (correct indentation, no duplicate lines, etc). Edit the file again if necessary.
+
+(Open file: /pyais/test_lat_lon.py)
+(Current directory: /pyais)
+bash-$
+
+=== STEP 14 ===
+AGENT:
+The test script has been updated to include default values for the other required fields. Let's run the `test_lat_lon.py` script again to verify that the `lon` and `lat` fields can correctly represent negative values.
+```
+python test_lat_lon.py
+```
+OBSERVATION:
+Original lon: -79.342354
+Original lat: 43.654321
+Deserialized lon: -79.341667
+Deserialized lat: 43.653333
+Script completed successfully, no errors.
+
+(Open file: /pyais/test_lat_lon.py)
+(Current directory: /pyais)
+bash-$
+
+=== STEP 15 ===
+AGENT:
+The test script has successfully run, and the output shows that the `lon` and `lat` fields can correctly represent negative values. There is a slight difference between the original and deserialized values due to precision, but this is expected.
+
+Now that the test has passed, we can clean up by removing the test script and then submit our changes.
+```
+rm test_lat_lon.py
+```
+OBSERVATION:
+Your command ran successfully and did not produce any output.
+(Open file: /pyais/test_lat_lon.py)
+(Current directory: /pyais)
+bash-$
+
+=== STEP 16 ===
+AGENT:
+The test script has been removed successfully. Now, let's submit our changes to the code base.
+```
+submit
+```
+
+=== FINAL PATCH ===
+
+diff --git a/pyais/messages.py b/pyais/messages.py
+index 03233c5..a370668 100644
+--- a/pyais/messages.py
++++ b/pyais/messages.py
+@@ -1359,8 +1359,8 @@ class MessageType27(Payload):
+     accuracy = bit_field(1, bool, default=0, signed=False)
+     raim = bit_field(1, bool, default=0, signed=False)
+     status = bit_field(4, int, default=0, from_converter=NavigationStatus, to_converter=NavigationStatus, signed=False)
+-    lon = bit_field(18, float, from_converter=from_lat_lon_600, to_converter=to_lat_lon_600, default=0)
+-    lat = bit_field(17, float, from_converter=from_lat_lon_600, to_converter=to_lat_lon_600, default=0)
++    lon = bit_field(18, float, from_converter=from_lat_lon_600, to_converter=to_lat_lon_600, default=0, signed=True)
++    lat = bit_field(17, float, from_converter=from_lat_lon_600, to_converter=to_lat_lon_600, default=0, signed=True)
+     speed = bit_field(6, float, default=0, signed=False)
+     course = bit_field(9, float, default=0, signed=False)
+     gnss = bit_field(1, bool, default=0, signed=False)

@@ -1,0 +1,621 @@
+G035  |  steps: 15
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+Permissive parsing of DELTA
+I often enter the DELTA using `khal add` with a leading plus, e.g. because it's how stuff works in TaskWarrior, among others. So: `khal add tomorrow 10:00 +90m Test`, but this generates an event with title "+90m Test".
+
+My suggestion would be to swallow a leading `+` in what might be a DELTA value, and try both.
+
+Happy to try to submit a patch.
+
+INSTRUCTIONS:
+Now, you're going to solve this issue on your own. Your terminal session has started and you're in the repository's root directory. You can use any bash commands or the special interface to help you. Edit all the files you need to and run any checks or tests that you want.
+Remember, YOU CAN ONLY ENTER ONE COMMAND AT A TIME. You should always wait for feedback after every command.
+When you're satisfied with all of the changes you've made, you can submit your changes to the code base by simply running the submit command.
+Note however that you cannot use any interactive session commands (e.g. python, vim) in this environment, but you can write scripts and run them. E.g. you can write a python script and then run it with `python <script_name>.py`.
+
+NOTE ABOUT THE EDIT COMMAND: Indentation really matters! When editing a file, make sure to insert appropriate indentation before each line!
+
+IMPORTANT TIPS:
+1. Always start by trying to replicate the bug that the issues discusses.
+   If the issue includes code for reproducing the bug, we recommend that you re-implement that in your environment, and run it to make sure you can reproduce the bug.
+   Then start trying to fix it.
+   When you think you've fixed the bug, re-run the bug reproduction script to make sure that the bug has indeed been fixed.
+
+   If the bug reproduction script does not print anything when it successfully runs, we recommend adding a print("Script completed successfully, no errors.") command at the end of the file,
+   so that you can be sure that the script indeed ran fine all the way through.
+
+2. If you run a command and it doesn't work, try running a different command. A command that did not work once will not work the second time unless you modify it!
+
+3. If you open a file and need to get to an area around a specific line that is not in the first 100 lines, say line 583, don't just use the scroll_down command multiple times. Instead, use the goto 583 command. It's much quicker.
+
+4. If the bug reproduction scrip
+...[truncated 990 chars]
+
+=== STEP 1 ===
+AGENT:
+First, let's search the repository for the relevant code that handles the parsing of DELTA values. This will help us identify the file and line number where the parsing occurs. We can start by searching for the term "DELTA" within the codebase.
+```
+search_dir "DELTA"
+```
+OBSERVATION:
+Found 11 matches for "DELTA" in /khal:
+/khal/CHANGELOG.rst (1 matches)
+/khal/doc/source/news/khal092.rst (1 matches)
+/khal/doc/source/usage.rst (6 matches)
+/khal/khal/cli.py (2 matches)
+/khal/khal/parse_datetime.py (1 matches)
+End of matches for "DELTA" in /khal
+
+(Open file: n/a)
+(Current directory: /khal)
+bash-$
+
+=== STEP 2 ===
+AGENT:
+The search results indicate that the term "DELTA" appears in multiple files, but the most relevant file for handling the parsing of DELTA values is likely to be in `khal/parse_datetime.py`. Let's open this file and review the code to understand how DELTA values are currently being parsed.
+```
+open khal/parse_datetime.py
+```
+OBSERVATION:
+[File: /khal/khal/parse_datetime.py (507 lines total)]
+1:# Copyright (c) 2013-2022 khal contributors
+2:#
+3:# Permission is hereby granted, free of charge, to any person obtaining
+4:# a copy of this software and associated documentation files (the
+5:# "Software"), to deal in the Software without restriction, including
+6:# without limitation the rights to use, copy, modify, merge, publish,
+7:# distribute, sublicense, and/or sell copies of the Software, and to
+8:# permit persons to whom the Software is furnished to do so, subject to
+9:# the following conditions:
+10:#
+11:# The above copyright notice and this permission notice shall be
+12:# included in all copies or substantial portions of the Software.
+13:#
+14:# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+15:# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+16:# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+17:# NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+18:# LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+19:# OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+20:# WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+21:
+22:"""this module contains some helper functions converting strings or list of
+23:strings to date(time) or event objects"""
+24:
+25:import datetime as dt
+26:import logging
+27:import re
+28:from calendar import isleap
+29:from time import strptime
+30:from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+31:
+32:import pytz
+33:
+34:from khal.exceptions import DateTimeParseError, FatalError
+35:
+36:from .custom_types import LocaleConfiguration, RRuleMapType
+37:
+38:logger = logging.getLogger('khal')
+39:
+40:
+41:def timefstr(dtime_list: List[str], timeformat: str) -> dt.datetime:
+42:    """converts the first item of a list (a time as a string) to a datetimeobject
+43:
+44:    where the date is today and the time is given by a string
+45:    removes "used" elements of list.
+46:    """
+47:    if len(dtime_list) == 0:
+48:        raise ValueError()
+49:    datetime_start = dt.datetime.strptime(dtime_list[0], timeformat)
+50:    time_start = dt.time(*datetime_start.timetuple()[3:5])
+51:    day_start = dt.date.today()
+52:    dtstart = dt.datetime.combine(day_start, time_start)
+53:    dtime_list.pop(0)
+54:    return dtstart
+55:
+56:
+57:def datetimefstr(
+58:    dtime_list: List[str],
+59:    dateformat: str,
+60:    default_day: Optional[dt.date]=None,
+61:    infer_year: bool=Tru
+...[truncated 1827 chars]
+
+=== STEP 3 ===
+AGENT:
+The `parse_datetime.py` file is open, but we need to find the specific part of the code where DELTA values are parsed. Since the file is 507 lines long and we don't know where the relevant code is located, we should use the `search_file` command to look for the term "DELTA" within this file. This will help us quickly find the relevant section of the code.
+```
+search_file "DELTA"
+```
+OBSERVATION:
+Found 1 matches for "DELTA" in /khal/khal/parse_datetime.py:
+Line 448:    """parses a string of the form START [END | DELTA] [TIMEZONE] [SUMMARY] [::
+End of matches for "DELTA" in /khal/khal/parse_datetime.py
+
+(Open file: /khal/khal/parse_datetime.py)
+(Current directory: /khal)
+bash-$
+
+=== STEP 4 ===
+AGENT:
+The search results indicate that the term "DELTA" appears in the docstring of a function located at line 448. This function is likely to be responsible for parsing DELTA values. Let's navigate to line 448 to examine the function and understand how it currently handles the parsing of DELTA values.
+```
+goto 448
+```
+OBSERVATION:
+[File: /khal/khal/parse_datetime.py (507 lines total)]
+(407 more lines above)
+408:            return start, end, allday
+409:        except (ValueError, DateTimeParseError):
+410:            pass
+411:
+412:    raise DateTimeParseError(
+413:        f"Could not parse \"{daterange}\".\nPlease check your configuration or "
+414:        "run `khal printformats` to see if this does match your configured "
+415:        "[long](date|time|datetime)format.\nIf you suspect a bug, please "
+416:        "file an issue at https://github.com/pimutils/khal/issues/ "
+417:    )
+418:
+419:
+420:def rrulefstr(repeat: str,
+421:              until: str,
+422:              locale: LocaleConfiguration,
+423:              timezone: Optional[dt.tzinfo],
+424:              ) -> RRuleMapType:
+425:    if repeat in ["daily", "weekly", "monthly", "yearly"]:
+426:        rrule_settings: RRuleMapType = {'freq': repeat}
+427:        if until:
+428:            until_dt, _ = guessdatetimefstr(until.split(' '), locale)
+429:            if timezone:
+430:                rrule_settings['until'] = until_dt.\
+431:                    replace(tzinfo=timezone).\
+432:                    astimezone(pytz.UTC)
+433:            else:
+434:                rrule_settings['until'] = until_dt
+435:        return rrule_settings
+436:    else:
+437:        logger.fatal("Invalid value for the repeat option. \
+438:                Possible values are: daily, weekly, monthly or yearly")
+439:        raise FatalError()
+440:
+441:
+442:def eventinfofstr(info_string: str,
+443:                  locale: LocaleConfiguration,
+444:                  default_event_duration: dt.timedelta,
+445:                  default_dayevent_duration: dt.timedelta,
+446:                  adjust_reasonably: bool=False,
+447:                  ) -> Dict[str, Any]:
+448:    """parses a string of the form START [END | DELTA] [TIMEZONE] [SUMMARY] [::
+449:    DESCRIPTION] into a dictionary with keys: dtstart, dtend, timezone, allday,
+450:    summary, description
+451:    """
+452:    description = None
+453:    if " :: " in info_string:
+454:        info_string, description = info_string.split(' :: ')
+455:
+456:    parts = info_string.split(' ')
+457:    summary = None
+458:    start: Optional[Union[dt.datetime, dt.date]] = None
+459:    end: Optional[Union[dt.datetime, dt.date]] = None
+460:    tz: Optional[pytz.BaseTzInfo] = None
+461:    allday: bool = False
+462:    for i in reversed(range(1, len(parts) + 1)):
+463:        try:
+464:            start, end, allday = guessrangefstr(
+
+...[truncated 1785 chars]
+
+=== STEP 5 ===
+AGENT:
+We have found the `eventinfofstr` function, which is responsible for parsing strings that contain DELTA values. To address the issue, we need to modify this function to handle a leading `+` in what might be a DELTA value. This will involve updating the regular expression or parsing logic to account for the optional leading `+`. 
+
+Before making any changes, let's examine the current implementation to see how it handles the parsing of DELTA values. It's important to note that the function already uses a regular expression to parse the input string, so we will need to update that regular expression to handle the optional leading `+`.
+
+Let's start by identifying the regular expression used for parsing DELTA values. We can see that the function uses a regular expression in the `guessrangefstr` function call, but the actual regular expression is not visible here. We will need to find the `guessrangefstr` function in the file to see the regular expression it uses.
+
+Since we don't know the location of the `guessrangefstr` function, we should use the `search_file` command to find it.
+```
+search_file "def guessrangefstr"
+```
+OBSERVATION:
+Found 1 matches for "def guessrangefstr" in /khal/khal/parse_datetime.py:
+Line 322:def guessrangefstr(daterange: Union[str, List[str]],
+End of matches for "def guessrangefstr" in /khal/khal/parse_datetime.py
+
+(Open file: /khal/khal/parse_datetime.py)
+(Current directory: /khal)
+bash-$
+
+=== STEP 6 ===
+AGENT:
+The `guessrangefstr` function is located at line 322. Let's navigate to that line to examine the function and find the regular expression it uses for parsing DELTA values.
+```
+goto 322
+```
+OBSERVATION:
+[File: /khal/khal/parse_datetime.py (507 lines total)]
+(306 more lines above)
+307:            res += dt.timedelta(days=numint)
+308:        elif ulower == 'h' or ulower == 'hour' or ulower == 'hours':
+309:            res += dt.timedelta(hours=numint)
+310:        elif (ulower == 'm' or ulower == 'minute' or ulower == 'minutes' or
+311:              ulower == 'min'):
+312:            res += dt.timedelta(minutes=numint)
+313:        elif (ulower == 's' or ulower == 'second' or ulower == 'seconds' or
+314:              ulower == 'sec'):
+315:            res += dt.timedelta(seconds=numint)
+316:        else:
+317:            raise ValueError(f'Invalid unit in timedelta string "{delta_string}": "{unit}"')
+318:
+319:    return res
+320:
+321:
+322:def guessrangefstr(daterange: Union[str, List[str]],
+323:                   locale: LocaleConfiguration,
+324:                   default_timedelta_date: dt.timedelta=dt.timedelta(days=1),
+325:                   default_timedelta_datetime: dt.timedelta=dt.timedelta(hours=1),
+326:                   adjust_reasonably: bool=False,
+327:                   ) -> Tuple[dt.datetime, dt.datetime, bool]:
+328:    """parses a range string
+329:
+330:    :param daterange: date1 [date2 | timedelta]
+331:    :param locale:
+332:    :returns: start and end of the date(time) range  and if
+333:        this is an all-day time range or not,
+334:        **NOTE**: the end is *exclusive* if this is an allday event
+335:    """
+336:    range_list = daterange
+337:    if isinstance(daterange, str):
+338:        range_list = daterange.split(' ')
+339:        assert isinstance(range_list, list)
+340:
+341:    if range_list == ['week']:
+342:        today_weekday = dt.datetime.today().weekday()
+343:        startdt = dt.datetime.today() - dt.timedelta(days=(today_weekday - locale['firstweekday']))
+344:        enddt = startdt + dt.timedelta(days=8)
+345:        return startdt, enddt, True
+346:
+347:    for i in reversed(range(1, len(range_list) + 1)):
+348:        startstr = ' '.join(range_list[:i])
+349:        endstr = ' '.join(range_list[i:])
+350:        allday = False
+351:        try:
+352:            # figuring out start
+353:            split = startstr.split(" ")
+354:            start, allday = guessdatetimefstr(split, locale)
+355:            if len(split) != 0:
+356:                continue
+357:
+358:            # and end
+359:            if len(endstr) == 0:
+360:                if allday:
+361:                    end = start + default_timedelta_date
+362:                else:
+
+...[truncated 2350 chars]
+
+=== STEP 7 ===
+AGENT:
+The `guessrangefstr` function is responsible for parsing the range string, which includes the DELTA value. The function uses a regular expression to split the input string into parts. To handle a leading `+` in the DELTA value, we need to modify the regular expression to include the optional `+` sign.
+
+Let's find the regular expression used for splitting the input string. We can see that the function uses a regular expression in the `guesstimedeltafstr` function call, but the actual regular expression is not visible here. We will need to find the `guesstimedeltafstr` function in the file to see the regular expression it uses.
+
+Since we don't know the location of the `guesstimedeltafstr` function, we should use the `search_file` command to find it.
+```
+search_file "def guesstimedeltafstr"
+```
+OBSERVATION:
+Found 1 matches for "def guesstimedeltafstr" in /khal/khal/parse_datetime.py:
+Line 286:def guesstimedeltafstr(delta_string: str) -> dt.timedelta:
+End of matches for "def guesstimedeltafstr" in /khal/khal/parse_datetime.py
+
+(Open file: /khal/khal/parse_datetime.py)
+(Current directory: /khal)
+bash-$
+
+=== STEP 8 ===
+AGENT:
+The `guesstimedeltafstr` function is located at line 286. Let's navigate to that line to examine the function and find the regular expression it uses for parsing DELTA values.
+```
+goto 286
+```
+OBSERVATION:
+[File: /khal/khal/parse_datetime.py (507 lines total)]
+(270 more lines above)
+271:    if days:
+272:        s.append(str(days) + "d")
+273:    if hours:
+274:        s.append(str(hours) + "h")
+275:    if minutes:
+276:        s.append(str(minutes) + "m")
+277:    if seconds:
+278:        s.append(str(seconds) + "s")
+279:
+280:    if delta != abs(delta):
+281:        s = ["-" + part for part in s]
+282:
+283:    return ' '.join(s)
+284:
+285:
+286:def guesstimedeltafstr(delta_string: str) -> dt.timedelta:
+287:    """parses a timedelta from a string
+288:
+289:    :param delta_string: string encoding time-delta, e.g. '1h 15m'
+290:    """
+291:
+292:    tups = re.split(r'(-?\d+)', delta_string)
+293:    if not re.match(r'^\s*$', tups[0]):
+294:        raise ValueError(f'Invalid beginning of timedelta string "{delta_string}": "{tups[0]}"')
+295:    tups = tups[1:]
+296:    res = dt.timedelta()
+297:
+298:    for num, unit in zip(tups[0::2], tups[1::2]):
+299:        try:
+300:            numint = int(num)
+301:        except ValueError:
+302:            raise DateTimeParseError(
+303:                f'Invalid number in timedelta string "{delta_string}": "{num}"')
+304:
+305:        ulower = unit.lower().strip()
+306:        if ulower == 'd' or ulower == 'day' or ulower == 'days':
+307:            res += dt.timedelta(days=numint)
+308:        elif ulower == 'h' or ulower == 'hour' or ulower == 'hours':
+309:            res += dt.timedelta(hours=numint)
+310:        elif (ulower == 'm' or ulower == 'minute' or ulower == 'minutes' or
+311:              ulower == 'min'):
+312:            res += dt.timedelta(minutes=numint)
+313:        elif (ulower == 's' or ulower == 'second' or ulower == 'seconds' or
+314:              ulower == 'sec'):
+315:            res += dt.timedelta(seconds=numint)
+316:        else:
+317:            raise ValueError(f'Invalid unit in timedelta string "{delta_string}": "{unit}"')
+318:
+319:    return res
+320:
+321:
+322:def guessrangefstr(daterange: Union[str, List[str]],
+323:                   locale: LocaleConfiguration,
+324:                   default_timedelta_date: dt.timedelta=dt.timedelta(days=1),
+325:                   default_timedelta_datetime: dt.timedelta=dt.timedelta(hours=1),
+326:                   adjust_reasonably: bool=False,
+327:                   ) -> Tuple[dt.datetime, dt.datetime, bool]:
+328:    """parses a range string
+329:
+330:    :param daterange: date1 [date2 | timedelta]
+331:    :param locale:
+332:    :returns: start and end of the date(time) range  and if
+3
+...[truncated 1711 chars]
+
+=== STEP 9 ===
+AGENT:
+The `guesstimedeltafstr` function uses a regular expression to split the input string into numbers and units. The regular expression is located at line 292. To handle a leading `+` in the DELTA value, we need to modify this regular expression to include the optional `+` sign.
+
+Let's update the regular expression to handle the optional leading `+`. We will use the `edit` command to make the necessary changes to the code.
+```
+edit 292:292
+    tups = re.split(r'(-?\+?\d+)', delta_string)
+end_of_edit
+```
+OBSERVATION:
+[File: /khal/khal/parse_datetime.py (507 lines total)]
+(241 more lines above)
+242:        try:
+243:            dtstart = fun(dtime_list, dtformat, infer_year=infer_year)
+244:        except (ValueError, DateTimeParseError):
+245:            pass
+246:        else:
+247:            return dtstart, all_day
+248:    raise DateTimeParseError(
+249:        f"Could not parse \"{dtime_list}\".\nPlease check your configuration "
+250:        "or run `khal printformats` to see if this does match your configured "
+251:        "[long](date|time|datetime)format.\nIf you suspect a bug, please "
+252:        "file an issue at https://github.com/pimutils/khal/issues/ "
+253:    )
+254:
+255:
+256:def timedelta2str(delta: dt.timedelta) -> str:
+257:    # we deliberately ignore any subsecond deltas
+258:    total_seconds = int(abs(delta).total_seconds())
+259:
+260:    seconds = total_seconds % 60
+261:    total_seconds -= seconds
+262:    total_minutes = total_seconds // 60
+263:    minutes = total_minutes % 60
+264:    total_minutes -= minutes
+265:    total_hours = total_minutes // 60
+266:    hours = total_hours % 24
+267:    total_hours -= hours
+268:    days = total_hours // 24
+269:
+270:    s = []
+271:    if days:
+272:        s.append(str(days) + "d")
+273:    if hours:
+274:        s.append(str(hours) + "h")
+275:    if minutes:
+276:        s.append(str(minutes) + "m")
+277:    if seconds:
+278:        s.append(str(seconds) + "s")
+279:
+280:    if delta != abs(delta):
+281:        s = ["-" + part for part in s]
+282:
+283:    return ' '.join(s)
+284:
+285:
+286:def guesstimedeltafstr(delta_string: str) -> dt.timedelta:
+287:    """parses a timedelta from a string
+288:
+289:    :param delta_string: string encoding time-delta, e.g. '1h 15m'
+290:    """
+291:
+292:    tups = re.split(r'(-?\+?\d+)', delta_string)
+293:    if not re.match(r'^\s*$', tups[0]):
+294:        raise ValueError(f'Invalid beginning of timedelta string "{delta_string}": "{tups[0]}"')
+295:    tups = tups[1:]
+296:    res = dt.timedelta()
+297:
+298:    for num, unit in zip(tups[0::2], tups[1::2]):
+299:        try:
+300:            numint = int(num)
+301:        except ValueError:
+302:            raise DateTimeParseError(
+303:                f'Invalid number in timedelta string "{delta_string}": "{num}"')
+304:
+305:        ulower = unit.lower().strip()
+306:        if ulower == 'd' or ulower == 'day' or ulower == 'days':
+307:            res += dt.timedelta(days=numint)
+308:        elif ulower == 'h' or ulower == 'hour' or ulower == 'hours':
+309: 
+...[truncated 1696 chars]
+
+=== STEP 10 ===
+AGENT:
+The regular expression has been updated to handle the optional leading `+` in the DELTA value. To ensure that the changes work as expected, we should create a test script to simulate the parsing of DELTA values with a leading `+`. This test script will help us verify that the parsing works correctly before we submit the changes.
+
+Let's create a new script file named `test_delta_parsing.py` to test the updated parsing logic.
+```
+create test_delta_parsing.py
+```
+OBSERVATION:
+[File: /khal/test_delta_parsing.py (1 lines total)]
+1:
+
+(Open file: /khal/test_delta_parsing.py)
+(Current directory: /khal)
+bash-$
+
+=== STEP 11 ===
+AGENT:
+Now, let's add the test code to `test_delta_parsing.py`. This code will import the `guesstimedeltafstr` function and test it with a DELTA value that has a leading `+`.
+
+```
+edit 1:1
+from khal.parse_datetime import guesstimedeltafstr
+
+# Test DELTA value with leading '+'
+delta_string = "+1h 15m"
+td_field = TimeDelta(precision="milliseconds")
+
+obj = dict()
+obj["td_field"] = timedelta(milliseconds=345)
+
+print(td_field.serialize("td_field", obj))
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- F821 undefined name 'TimeDelta'
+- F821 undefined name 'timedelta'
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /khal/test_delta_parsing.py (10 lines total)]
+1:from khal.parse_datetime import guesstimedeltafstr
+2:
+3:# Test DELTA value with leading '+'
+4:delta_string = "+1h 15m"
+5:td_field = TimeDelta(precision="milliseconds")
+6:
+7:obj = dict()
+8:obj["td_field"] = timedelta(milliseconds=345)
+9:
+10:print(td_field.serialize("td_field", obj))
+-------------------------------------------------
+
+This is the original code before your edit
+-------------------------------------------------
+[File: /khal/test_delta_parsing.py (1 lines total)]
+1:
+-------------------------------------------------
+Your changes have NOT been applied. Please fix your edit command and try again.
+You either need to 1) Specify the correct start/end line arguments or 2) Correct your edit code.
+DO NOT re-run the same failed edit command. Running it again will lead to the same error.
+
+(Open file: /khal/test_delta_parsing.py)
+(Current directory: /khal)
+bash-$
+
+=== STEP 12 ===
+AGENT:
+It appears that I included some unnecessary code in the test script. We only need to test the `guesstimedeltafstr` function with the DELTA value that has a leading `+`. Let's correct the test script by removing the unnecessary code.
+
+```
+edit 1:10
+from khal.parse_datetime import guesstimedeltafstr
+
+# Test DELTA value with leading '+'
+delta_string = "+1h 15m"
+print(guesstimedeltafstr(delta_string))
+end_of_edit
+```
+OBSERVATION:
+[File: /khal/test_delta_parsing.py (5 lines total)]
+1:from khal.parse_datetime import guesstimedeltafstr
+2:
+3:# Test DELTA value with leading '+'
+4:delta_string = "+1h 15m"
+5:print(guesstimedeltafstr(delta_string))
+File updated. Please review the changes and make sure they are correct (correct indentation, no duplicate lines, etc). Edit the file again if necessary.
+
+(Open file: /khal/test_delta_parsing.py)
+(Current directory: /khal)
+bash-$
+
+=== STEP 13 ===
+AGENT:
+The test script has been updated to correctly test the `guesstimedeltafstr` function with a DELTA value that has a leading `+`. Let's run the test script to see if the parsing works as expected.
+```
+python test_delta_parsing.py
+```
+OBSERVATION:
+1:15:00
+
+(Open file: /khal/test_delta_parsing.py)
+(Current directory: /khal)
+bash-$
+
+=== STEP 14 ===
+AGENT:
+The test script output indicates that the parsing works correctly for DELTA values with a leading `+`. The function now correctly handles the optional `+` sign, as shown by the output `1:15:00` for the input `"+1h 15m"`.
+
+Since the changes work as expected, we can proceed to clean up by removing the test script and then submit our changes to the code base. Let's remove the `test_delta_parsing.py` file.
+```
+rm test_delta_parsing.py
+```
+OBSERVATION:
+Your command ran successfully and did not produce any output.
+(Open file: /khal/test_delta_parsing.py)
+(Current directory: /khal)
+bash-$
+
+=== STEP 15 ===
+AGENT:
+The test script has been successfully removed. Now that we have verified the changes and cleaned up the test script, we can submit our changes to the code base. Let's use the `submit` command to complete the task.
+```
+submit
+```
+
+=== FINAL PATCH ===
+
+diff --git a/khal/parse_datetime.py b/khal/parse_datetime.py
+index c3915b2..bc3bd40 100644
+--- a/khal/parse_datetime.py
++++ b/khal/parse_datetime.py
+@@ -289,7 +289,7 @@ def guesstimedeltafstr(delta_string: str) -> dt.timedelta:
+     :param delta_string: string encoding time-delta, e.g. '1h 15m'
+     """
+ 
+-    tups = re.split(r'(-?\d+)', delta_string)
++    tups = re.split(r'(-?\+?\d+)', delta_string)
+     if not re.match(r'^\s*$', tups[0]):
+         raise ValueError(f'Invalid beginning of timedelta string "{delta_string}": "{tups[0]}"')
+     tups = tups[1:]

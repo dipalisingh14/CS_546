@@ -1,0 +1,722 @@
+D003  |  steps: 16
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+AttributeError: 'InputStreamWithMemory' object has no attribute 'charEncoding'
+Using this code:
+
+```
+import bleach
+
+TEXT = """\
+<html>
+<head>
+    <meta charset="utf-8">
+</head>
+<body>
+</body>
+</html>
+"""
+print(bleach.clean(TEXT, tags=['html', 'head', 'meta', 'body']))
+```
+
+we get this traceback:
+
+```
+Traceback (most recent call last):
+  File "s.py", line 12, in <module>
+    print(bleach.clean(TEXT, tags=['html', 'head', 'meta', 'body']))
+  File "/home/willkg/mozilla/bleach/bleach/__init__.py", line 84, in clean
+    return cleaner.clean(text)
+  File "/home/willkg/mozilla/bleach/bleach/sanitizer.py", line 169, in clean
+    dom = self.parser.parseFragment(text)
+  File "/home/willkg/mozilla/bleach/bleach/_vendor/html5lib/html5parser.py", line 317, in parseFragment
+    self._parse(stream, True, *args, **kwargs)
+  File "/home/willkg/mozilla/bleach/bleach/html5lib_shim.py", line 385, in _parse
+    self.mainLoop()
+  File "/home/willkg/mozilla/bleach/bleach/_vendor/html5lib/html5parser.py", line 241, in mainLoop
+    new_token = phase.processStartTag(new_token)
+  File "/home/willkg/mozilla/bleach/bleach/_vendor/html5lib/html5parser.py", line 472, in processStartTag
+    return self.startTagHandler[token["name"]](token)
+  File "/home/willkg/mozilla/bleach/bleach/_vendor/html5lib/html5parser.py", line 1067, in startTagProcessInHead
+    return self.parser.phases["inHead"].processStartTag(token)
+  File "/home/willkg/mozilla/bleach/bleach/_vendor/html5lib/html5parser.py", line 472, in processStartTag
+    return self.startTagHandler[token["name"]](token)
+  File "/home/willkg/mozilla/bleach/bleach/_vendor/html5lib/html5parser.py", line 745, in startTagMeta
+    if self.parser.tokenizer.stream.charEncoding[1] == "tentative":
+AttributeError: 'InputStreamWithMemory' object has no attribute 'charEncoding'
+```
+
+This is with Bleach from master tip (3.0.3.dev0) and Python 2.7.15.
+
+This issue covers fixing that.
+
+INSTRUCTIONS:
+Now, you're going to solve this issue on your own. Your terminal session has started and you're in the repository's root directory. You can use any bash commands or the special interface to help you. Edit all the files you need to and run any checks or tests that you want.
+Remember, YOU CAN ONLY ENTER ONE COMMAND AT A TIME. You should always wait for feedback after every command.
+When you're satisfied with all of the ch
+...[truncated 2578 chars]
+
+=== STEP 1 ===
+AGENT:
+First, let's start by reproducing the results of the issue. The issue includes some example code for reproduction, which we can use. We'll create a new file called `reproduce.py` and paste the example code into it.
+
+```
+create reproduce.py
+```
+OBSERVATION:
+[File: /bleach/reproduce.py (1 lines total)]
+1:
+
+(Open file: /bleach/reproduce.py)
+(Current directory: /bleach)
+bash-$
+
+=== STEP 2 ===
+AGENT:
+Now let's paste in the example code from the issue.
+
+```
+edit 1:1
+import bleach
+
+TEXT = """\
+<html>
+<head>
+    <meta charset="utf-8">
+</head>
+<body>
+</body>
+</html>
+"""
+print(bleach.clean(TEXT, tags=['html', 'head','meta', 'body']))
+end_of_edit
+```
+OBSERVATION:
+[File: /bleach/reproduce.py (12 lines total)]
+1:import bleach
+2:
+3:TEXT = """\
+4:<html>
+5:<head>
+6:    <meta charset="utf-8">
+7:</head>
+8:<body>
+9:</body>
+10:</html>
+11:"""
+12:print(bleach.clean(TEXT, tags=['html', 'head','meta', 'body']))
+File updated. Please review the changes and make sure they are correct (correct indentation, no duplicate lines, etc). Edit the file again if necessary.
+
+(Open file: /bleach/reproduce.py)
+(Current directory: /bleach)
+bash-$
+
+=== STEP 3 ===
+AGENT:
+Now let's run the code to see if we encounter the same error as described in the issue.
+
+```
+python reproduce.py
+```
+OBSERVATION:
+Traceback (most recent call last):
+  File "/bleach/reproduce.py", line 12, in <module>
+    print(bleach.clean(TEXT, tags=['html', 'head','meta', 'body']))
+  File "/bleach/bleach/__init__.py", line 84, in clean
+    return cleaner.clean(text)
+  File "/bleach/bleach/sanitizer.py", line 169, in clean
+    dom = self.parser.parseFragment(text)
+  File "/bleach/bleach/_vendor/html5lib/html5parser.py", line 317, in parseFragment
+    self._parse(stream, True, *args, **kwargs)
+  File "/bleach/bleach/html5lib_shim.py", line 385, in _parse
+    self.mainLoop()
+  File "/bleach/bleach/_vendor/html5lib/html5parser.py", line 241, in mainLoop
+    new_token = phase.processStartTag(new_token)
+  File "/bleach/bleach/_vendor/html5lib/html5parser.py", line 472, in processStartTag
+    return self.startTagHandler[token["name"]](token)
+  File "/bleach/bleach/_vendor/html5lib/html5parser.py", line 1067, in startTagProcessInHead
+    return self.parser.phases["inHead"].processStartTag(token)
+  File "/bleach/bleach/_vendor/html5lib/html5parser.py", line 472, in processStartTag
+    return self.startTagHandler[token["name"]](token)
+  File "/bleach/bleach/_vendor/html5lib/html5parser.py", line 745, in startTagMeta
+    if self.parser.tokenizer.stream.charEncoding[1] == "tentative":
+AttributeError: 'InputStreamWithMemory' object has no attribute 'charEncoding'
+
+(Open file: /bleach/reproduce.py)
+(Current directory: /bleach)
+bash-$
+
+=== STEP 4 ===
+AGENT:
+We have successfully reproduced the error. The traceback suggests that the issue is occurring in the `startTagMeta` function in the `html5parser.py` file. We need to locate this file and navigate to the relevant line to understand the problem better. Let's find the `html5parser.py` file in the repository.
+
+```
+find_file "html5parser.py"
+```
+OBSERVATION:
+Found 1 matches for "html5parser.py" in /bleach:
+/bleach/bleach/_vendor/html5lib/html5parser.py
+
+(Open file: /bleach/reproduce.py)
+(Current directory: /bleach)
+bash-$
+
+=== STEP 5 ===
+AGENT:
+The `html5parser.py` file is located in the `bleach/_vendor/html5lib` directory. The traceback also points to a specific line number. Let's open the file and navigate to the relevant line to see the code that is causing the issue.
+
+```
+open bleach/_vendor/html5lib/html5parser.py 745
+```
+OBSERVATION:
+[File: /bleach/bleach/_vendor/html5lib/html5parser.py (2791 lines total)]
+(729 more lines above)
+730:
+731:        def startTagHead(self, token):
+732:            self.parser.parseError("two-heads-are-not-better-than-one")
+733:
+734:        def startTagBaseLinkCommand(self, token):
+735:            self.tree.insertElement(token)
+736:            self.tree.openElements.pop()
+737:            token["selfClosingAcknowledged"] = True
+738:
+739:        def startTagMeta(self, token):
+740:            self.tree.insertElement(token)
+741:            self.tree.openElements.pop()
+742:            token["selfClosingAcknowledged"] = True
+743:
+744:            attributes = token["data"]
+745:            if self.parser.tokenizer.stream.charEncoding[1] == "tentative":
+746:                if "charset" in attributes:
+747:                    self.parser.tokenizer.stream.changeEncoding(attributes["charset"])
+748:                elif ("content" in attributes and
+749:                      "http-equiv" in attributes and
+750:                      attributes["http-equiv"].lower() == "content-type"):
+751:                    # Encoding it as UTF-8 here is a hack, as really we should pass
+752:                    # the abstract Unicode string, and just use the
+753:                    # ContentAttrParser on that, but using UTF-8 allows all chars
+754:                    # to be encoded and as a ASCII-superset works.
+755:                    data = _inputstream.EncodingBytes(attributes["content"].encode("utf-8"))
+756:                    parser = _inputstream.ContentAttrParser(data)
+757:                    codec = parser.parse()
+758:                    self.parser.tokenizer.stream.changeEncoding(codec)
+759:
+760:        def startTagTitle(self, token):
+761:            self.parser.parseRCDataRawtext(token, "RCDATA")
+762:
+763:        def startTagNoFramesStyle(self, token):
+764:            # Need to decide whether to implement the scripting-disabled case
+765:            self.parser.parseRCDataRawtext(token, "RAWTEXT")
+766:
+767:        def startTagNoscript(self, token):
+768:            if self.parser.scripting:
+769:                self.parser.parseRCDataRawtext(token, "RAWTEXT")
+770:            else:
+771:                self.tree.insertElement(token)
+772:                self.parser.phase = self.parser.phases["inHeadNoscript"]
+773:
+774:        def startTagScript(self, token):
+775:            self.tree.insertElement(token)
+776:            self.parser.tokenizer.state = self.parser.tokenizer.scriptDataState
+77
+...[truncated 2267 chars]
+
+=== STEP 6 ===
+AGENT:
+The error is occurring because the `charEncoding` attribute is not present on the `InputStreamWithMemory` object. To fix this, we need to ensure that the `charEncoding` attribute is correctly set before it is accessed. Let's examine the code that sets the `charEncoding` attribute to understand where the issue might be. 
+
+We should look for the code that sets the `charEncoding` attribute in the `html5parser.py` file. Let's search for the term `charEncoding` in the file to see where it is being set.
+
+```
+search_file "charEncoding"
+```
+OBSERVATION:
+Found 2 matches for "charEncoding" in /bleach/bleach/_vendor/html5lib/html5parser.py:
+Line 181:        return self.tokenizer.stream.charEncoding[0].name
+Line 745:            if self.parser.tokenizer.stream.charEncoding[1] == "tentative":
+End of matches for "charEncoding" in /bleach/bleach/_vendor/html5lib/html5parser.py
+
+(Open file: /bleach/bleach/_vendor/html5lib/html5parser.py)
+(Current directory: /bleach)
+bash-$
+
+=== STEP 7 ===
+AGENT:
+It looks like the `charEncoding` attribute is being accessed at line 181 and 745. The issue is that the `charEncoding` attribute is not being set before it is accessed. We need to ensure that the `charEncoding` attribute is set correctly before it is used. 
+
+Let's examine the code around line 181 to see how the `charEncoding` attribute is being used and if it is being set properly.
+
+```
+goto 181
+```
+OBSERVATION:
+[File: /bleach/bleach/_vendor/html5lib/html5parser.py (2791 lines total)]
+(165 more lines above)
+166:
+167:        self.lastPhase = None
+168:
+169:        self.beforeRCDataPhase = None
+170:
+171:        self.framesetOK = True
+172:
+173:    @property
+174:    def documentEncoding(self):
+175:        """Name of the character encoding that was used to decode the input stream, or
+176:        :obj:`None` if that is not determined yet
+177:
+178:        """
+179:        if not hasattr(self, 'tokenizer'):
+180:            return None
+181:        return self.tokenizer.stream.charEncoding[0].name
+182:
+183:    def isHTMLIntegrationPoint(self, element):
+184:        if (element.name == "annotation-xml" and
+185:                element.namespace == namespaces["mathml"]):
+186:            return ("encoding" in element.attributes and
+187:                    element.attributes["encoding"].translate(
+188:                        asciiUpper2Lower) in
+189:                    ("text/html", "application/xhtml+xml"))
+190:        else:
+191:            return (element.namespace, element.name) in htmlIntegrationPointElements
+192:
+193:    def isMathMLTextIntegrationPoint(self, element):
+194:        return (element.namespace, element.name) in mathmlTextIntegrationPointElements
+195:
+196:    def mainLoop(self):
+197:        CharactersToken = tokenTypes["Characters"]
+198:        SpaceCharactersToken = tokenTypes["SpaceCharacters"]
+199:        StartTagToken = tokenTypes["StartTag"]
+200:        EndTagToken = tokenTypes["EndTag"]
+201:        CommentToken = tokenTypes["Comment"]
+202:        DoctypeToken = tokenTypes["Doctype"]
+203:        ParseErrorToken = tokenTypes["ParseError"]
+204:
+205:        for token in self.normalizedTokens():
+206:            prev_token = None
+207:            new_token = token
+208:            while new_token is not None:
+209:                prev_token = new_token
+210:                currentNode = self.tree.openElements[-1] if self.tree.openElements else None
+211:                currentNodeNamespace = currentNode.namespace if currentNode else None
+212:                currentNodeName = currentNode.name if currentNode else None
+213:
+214:                type = new_token["type"]
+215:
+216:                if type == ParseErrorToken:
+217:                    self.parseError(new_token["data"], new_token.get("datavars", {}))
+218:                    new_token = None
+219:                else:
+220:                    if (len(self.tree.openElements) == 0 or
+221:                        currentN
+...[truncated 2546 chars]
+
+=== STEP 8 ===
+AGENT:
+The `charEncoding` attribute is being used at line 181, but it is not being set there. We need to find the code that sets the `charEncoding` attribute to ensure that it is correctly initialized before it is used. 
+
+Let's search for the term `charEncoding` again, but this time we'll search the entire repository to find where it is being set.
+
+```
+search_dir "charEncoding"
+```
+OBSERVATION:
+Found 33 matches for "charEncoding" in /bleach:
+/bleach/bleach/_vendor/html5lib/_inputstream.py (31 matches)
+/bleach/bleach/_vendor/html5lib/html5parser.py (2 matches)
+End of matches for "charEncoding" in /bleach
+
+(Open file: /bleach/bleach/_vendor/html5lib/html5parser.py)
+(Current directory: /bleach)
+bash-$
+
+=== STEP 9 ===
+AGENT:
+It looks like the `charEncoding` attribute is being set in the `_inputstream.py` file. Let's open the `_inputstream.py` file to see how the `charEncoding` attribute is being set and to ensure that it is being set correctly.
+
+```
+open bleach/_vendor/html5lib/_inputstream.py
+```
+OBSERVATION:
+[File: /bleach/bleach/_vendor/html5lib/_inputstream.py (923 lines total)]
+1:from __future__ import absolute_import, division, unicode_literals
+2:
+3:from six import text_type, binary_type
+4:from six.moves import http_client, urllib
+5:
+6:import codecs
+7:import re
+8:
+9:import webencodings
+10:
+11:from .constants import EOF, spaceCharacters, asciiLetters, asciiUppercase
+12:from .constants import _ReparseException
+13:from . import _utils
+14:
+15:from io import StringIO
+16:
+17:try:
+18:    from io import BytesIO
+19:except ImportError:
+20:    BytesIO = StringIO
+21:
+22:# Non-unicode versions of constants for use in the pre-parser
+23:spaceCharactersBytes = frozenset([item.encode("ascii") for item in spaceCharacters])
+24:asciiLettersBytes = frozenset([item.encode("ascii") for item in asciiLetters])
+25:asciiUppercaseBytes = frozenset([item.encode("ascii") for item in asciiUppercase])
+26:spacesAngleBrackets = spaceCharactersBytes | frozenset([b">", b"<"])
+27:
+28:
+29:invalid_unicode_no_surrogate = "[\u0001-\u0008\u000B\u000E-\u001F\u007F-\u009F\uFDD0-\uFDEF\uFFFE\uFFFF\U0001FFFE\U0001FFFF\U0002FFFE\U0002FFFF\U0003FFFE\U0003FFFF\U0004FFFE\U0004FFFF\U0005FFFE\U0005FFFF\U0006FFFE\U0006FFFF\U0007FFFE\U0007FFFF\U0008FFFE\U0008FFFF\U0009FFFE\U0009FFFF\U000AFFFE\U000AFFFF\U000BFFFE\U000BFFFF\U000CFFFE\U000CFFFF\U000DFFFE\U000DFFFF\U000EFFFE\U000EFFFF\U000FFFFE\U000FFFFF\U0010FFFE\U0010FFFF]"  # noqa
+30:
+31:if _utils.supports_lone_surrogates:
+32:    # Use one extra step of indirection and create surrogates with
+33:    # eval. Not using this indirection would introduce an illegal
+34:    # unicode literal on platforms not supporting such lone
+35:    # surrogates.
+36:    assert invalid_unicode_no_surrogate[-1] == "]" and invalid_unicode_no_surrogate.count("]") == 1
+37:    invalid_unicode_re = re.compile(invalid_unicode_no_surrogate[:-1] +
+38:                                    eval('"\\uD800-\\uDFFF"') +  # pylint:disable=eval-used
+39:                                    "]")
+40:else:
+41:    invalid_unicode_re = re.compile(invalid_unicode_no_surrogate)
+42:
+43:non_bmp_invalid_codepoints = set([0x1FFFE, 0x1FFFF, 0x2FFFE, 0x2FFFF, 0x3FFFE,
+44:                                  0x3FFFF, 0x4FFFE, 0x4FFFF, 0x5FFFE, 0x5FFFF,
+45:                                  0x6FFFE, 0x6FFFF, 0x7FFFE, 0x7FFFF, 0x8FFFE,
+46:                                  0x8FFFF, 0x9FFFE, 0x9FFFF, 0xAFFFE, 0xAFFFF,
+47:                                  0xBFFFE, 0xBFFFF, 0xCFFFE, 0xCFFFF, 0xDFFFE,
+48:                      
+...[truncated 1888 chars]
+
+=== STEP 10 ===
+AGENT:
+The `_inputstream.py` file is quite large. To quickly locate the relevant code for setting the `charEncoding` attribute, let's search for the term `charEncoding` within this file to see where it is being set.
+
+```
+search_file "charEncoding"
+```
+OBSERVATION:
+Found 31 matches for "charEncoding" in /bleach/bleach/_vendor/html5lib/_inputstream.py:
+Line 191:        self.charEncoding = (lookupEncoding("utf-8"), "certain")
+Line 409:        #              self.charEncoding as appropriate
+Line 428:        self.charEncoding = self.determineEncoding(useChardet)
+Line 429:        assert self.charEncoding[0] is not None
+Line 435:        self.dataStream = self.charEncoding[0].codec_info.streamreader(self.rawStream, 'replace')
+Line 460:        charEncoding = self.detectBOM(), "certain"
+Line 461:        if charEncoding[0] is not None:
+Line 462:            return charEncoding
+Line 465:        charEncoding = lookupEncoding(self.override_encoding), "certain"
+Line 466:        if charEncoding[0] is not None:
+Line 467:            return charEncoding
+Line 470:        charEncoding = lookupEncoding(self.transport_encoding), "certain"
+Line 471:        if charEncoding[0] is not None:
+Line 472:            return charEncoding
+Line 475:        charEncoding = self.detectEncodingMeta(), "tentative"
+Line 476:        if charEncoding[0] is not None:
+Line 477:            return charEncoding
+Line 480:        charEncoding = lookupEncoding(self.same_origin_parent_encoding), "tentative"
+Line 481:        if charEncoding[0] is not None and not charEncoding[0].name.startswith("utf-16"):
+Line 482:            return charEncoding
+Line 485:        charEncoding = lookupEncoding(self.likely_encoding), "tentative"
+Line 486:        if charEncoding[0] is not None:
+Line 487:            return charEncoding
+Line 512:        charEncoding = lookupEncoding(self.default_encoding), "tentative"
+Line 513:        if charEncoding[0] is not None:
+Line 514:            return charEncoding
+Line 520:        assert self.charEncoding[1] != "certain"
+Line 527:        elif newEncoding == self.charEncoding[0]:
+Line 528:            self.charEncoding = (self.charEncoding[0], "certain")
+Line 531:            self.charEncoding = (newEncoding, "certain")
+Line 533:            raise _ReparseException("Encoding changed from %s to %s" % (self.charEncoding[0], newEncoding))
+End of matches for "charEncoding" in /bleach/bleach/_vendor/html5lib/_inputstream.py
+
+(Open file: /bleach/bleach/_vendor/html5lib/_inputstream.py)
+(Current directory: /bleach)
+bash-$
+
+=== STEP 11 ===
+AGENT:
+The `charEncoding` attribute is being set at multiple locations in the `_inputstream.py` file. To understand the context and ensure that the attribute is being set correctly, we should examine the code around the first match at line 191. 
+
+Let's navigate to line 191 to see the relevant code for setting the `charEncoding` attribute.
+
+```
+goto 191
+```
+OBSERVATION:
+[File: /bleach/bleach/_vendor/html5lib/_inputstream.py (923 lines total)]
+(175 more lines above)
+176:
+177:        """
+178:
+179:        if not _utils.supports_lone_surrogates:
+180:            # Such platforms will have already checked for such
+181:            # surrogate errors, so no need to do this checking.
+182:            self.reportCharacterErrors = None
+183:        elif len("\U0010FFFF") == 1:
+184:            self.reportCharacterErrors = self.characterErrorsUCS4
+185:        else:
+186:            self.reportCharacterErrors = self.characterErrorsUCS2
+187:
+188:        # List of where new lines occur
+189:        self.newLines = [0]
+190:
+191:        self.charEncoding = (lookupEncoding("utf-8"), "certain")
+192:        self.dataStream = self.openStream(source)
+193:
+194:        self.reset()
+195:
+196:    def reset(self):
+197:        self.chunk = ""
+198:        self.chunkSize = 0
+199:        self.chunkOffset = 0
+200:        self.errors = []
+201:
+202:        # number of (complete) lines in previous chunks
+203:        self.prevNumLines = 0
+204:        # number of columns in the last line of the previous chunk
+205:        self.prevNumCols = 0
+206:
+207:        # Deal with CR LF and surrogates split over chunk boundaries
+208:        self._bufferedCharacter = None
+209:
+210:    def openStream(self, source):
+211:        """Produces a file object from source.
+212:
+213:        source can be either a file object, local filename or a string.
+214:
+215:        """
+216:        # Already a file object
+217:        if hasattr(source, 'read'):
+218:            stream = source
+219:        else:
+220:            stream = StringIO(source)
+221:
+222:        return stream
+223:
+224:    def _position(self, offset):
+225:        chunk = self.chunk
+226:        nLines = chunk.count('\n', 0, offset)
+227:        positionLine = self.prevNumLines + nLines
+228:        lastLinePos = chunk.rfind('\n', 0, offset)
+229:        if lastLinePos == -1:
+230:            positionColumn = self.prevNumCols + offset
+231:        else:
+232:            positionColumn = offset - (lastLinePos + 1)
+233:        return (positionLine, positionColumn)
+234:
+235:    def position(self):
+236:        """Returns (line, col) of the current position in the stream."""
+237:        line, col = self._position(self.chunkOffset)
+238:        return (line + 1, col)
+239:
+240:    def char(self):
+241:        """ Read one character from the stream or queue if available. Return
+242:            EOF when EOF is reached.
+243:        """
+244:     
+...[truncated 1199 chars]
+
+=== STEP 12 ===
+AGENT:
+The `charEncoding` attribute is being set to `("utf-8", "certain")` at line 191. This seems to be the initial setting for the attribute. As the parsing progresses, the `charEncoding` attribute may be updated to reflect the encoding detected in the document.
+
+To ensure that the `charEncoding` attribute is correctly set, we need to maintain the invariant that the first element of the tuple is a valid encoding name, and the second element indicates the certainty of the encoding. 
+
+The error occurs because the `charEncoding` attribute does not have the expected structure or the encoding name is not valid. We should handle cases where the `charEncoding` attribute is not set or is set incorrectly.
+
+Let's update the code to handle this by adding a check to ensure that the `charEncoding` attribute is correctly set before it is accessed. If the `charEncoding` attribute is not set or is set incorrectly, we should use a default value of `("utf-8", "certain")` to ensure the parsing can proceed.
+
+We will add this check in the `html5parser.py` file where the `charEncoding` attribute is being accessed. Let's go back to the `html5parser.py` file and navigate to line 745 to see the relevant code for accessing the `charEncoding` attribute.
+
+```
+open bleach/_vendor/html5lib/html5parser.py 745
+```
+OBSERVATION:
+[File: /bleach/bleach/_vendor/html5lib/html5parser.py (2791 lines total)]
+(729 more lines above)
+730:
+731:        def startTagHead(self, token):
+732:            self.parser.parseError("two-heads-are-not-better-than-one")
+733:
+734:        def startTagBaseLinkCommand(self, token):
+735:            self.tree.insertElement(token)
+736:            self.tree.openElements.pop()
+737:            token["selfClosingAcknowledged"] = True
+738:
+739:        def startTagMeta(self, token):
+740:            self.tree.insertElement(token)
+741:            self.tree.openElements.pop()
+742:            token["selfClosingAcknowledged"] = True
+743:
+744:            attributes = token["data"]
+745:            if self.parser.tokenizer.stream.charEncoding[1] == "tentative":
+746:                if "charset" in attributes:
+747:                    self.parser.tokenizer.stream.changeEncoding(attributes["charset"])
+748:                elif ("content" in attributes and
+749:                      "http-equiv" in attributes and
+750:                      attributes["http-equiv"].lower() == "content-type"):
+751:                    # Encoding it as UTF-8 here is a hack, as really we should pass
+752:                    # the abstract Unicode string, and just use the
+753:                    # ContentAttrParser on that, but using UTF-8 allows all chars
+754:                    # to be encoded and as a ASCII-superset works.
+755:                    data = _inputstream.EncodingBytes(attributes["content"].encode("utf-8"))
+756:                    parser = _inputstream.ContentAttrParser(data)
+757:                    codec = parser.parse()
+758:                    self.parser.tokenizer.stream.changeEncoding(codec)
+759:
+760:        def startTagTitle(self, token):
+761:            self.parser.parseRCDataRawtext(token, "RCDATA")
+762:
+763:        def startTagNoFramesStyle(self, token):
+764:            # Need to decide whether to implement the scripting-disabled case
+765:            self.parser.parseRCDataRawtext(token, "RAWTEXT")
+766:
+767:        def startTagNoscript(self, token):
+768:            if self.parser.scripting:
+769:                self.parser.parseRCDataRawtext(token, "RAWTEXT")
+770:            else:
+771:                self.tree.insertElement(token)
+772:                self.parser.phase = self.parser.phases["inHeadNoscript"]
+773:
+774:        def startTagScript(self, token):
+775:            self.tree.insertElement(token)
+776:            self.parser.tokenizer.state = self.parser.tokenizer.scriptDataState
+77
+...[truncated 2267 chars]
+
+=== STEP 13 ===
+AGENT:
+To ensure that the `charEncoding` attribute is correctly set before it is accessed, we will add a check to see if the `charEncoding` attribute is set and if it is a tuple with two elements. If the `charEncoding` attribute is not set or is not a tuple with two elements, we will set it to the default value of `("utf-8", "certain")`.
+
+Let's add this check in the `startTagMeta` function where the `charEncoding` attribute is being accessed. We will add the check right before the line where the `charEncoding` attribute is accessed.
+
+```
+edit 745:745
+            if not hasattr(self.parser.tokenizer.stream, 'charEncoding') or not isinstance(self.parser.tokenizer.stream.charEncoding, tuple) or len(self.parser.tokenizer.stream.charEncoding) != 2:
+                self.parser.tokenizer.stream.charEncoding = ("utf-8", "certain")
+            if self.parser.tokenizer.stream.charEncoding[1] == "tentative":
+end_of_edit
+```
+OBSERVATION:
+[File: /bleach/bleach/_vendor/html5lib/html5parser.py (2793 lines total)]
+(694 more lines above)
+695:
+696:    class InHeadPhase(Phase):
+697:        def __init__(self, parser, tree):
+698:            Phase.__init__(self, parser, tree)
+699:
+700:            self.startTagHandler = _utils.MethodDispatcher([
+701:                ("html", self.startTagHtml),
+702:                ("title", self.startTagTitle),
+703:                (("noframes", "style"), self.startTagNoFramesStyle),
+704:                ("noscript", self.startTagNoscript),
+705:                ("script", self.startTagScript),
+706:                (("base", "basefont", "bgsound", "command", "link"),
+707:                 self.startTagBaseLinkCommand),
+708:                ("meta", self.startTagMeta),
+709:                ("head", self.startTagHead)
+710:            ])
+711:            self.startTagHandler.default = self.startTagOther
+712:
+713:            self.endTagHandler = _utils.MethodDispatcher([
+714:                ("head", self.endTagHead),
+715:                (("br", "html", "body"), self.endTagHtmlBodyBr)
+716:            ])
+717:            self.endTagHandler.default = self.endTagOther
+718:
+719:        # the real thing
+720:        def processEOF(self):
+721:            self.anythingElse()
+722:            return True
+723:
+724:        def processCharacters(self, token):
+725:            self.anythingElse()
+726:            return token
+727:
+728:        def startTagHtml(self, token):
+729:            return self.parser.phases["inBody"].processStartTag(token)
+730:
+731:        def startTagHead(self, token):
+732:            self.parser.parseError("two-heads-are-not-better-than-one")
+733:
+734:        def startTagBaseLinkCommand(self, token):
+735:            self.tree.insertElement(token)
+736:            self.tree.openElements.pop()
+737:            token["selfClosingAcknowledged"] = True
+738:
+739:        def startTagMeta(self, token):
+740:            self.tree.insertElement(token)
+741:            self.tree.openElements.pop()
+742:            token["selfClosingAcknowledged"] = True
+743:
+744:            attributes = token["data"]
+745:            if not hasattr(self.parser.tokenizer.stream, 'charEncoding') or not isinstance(self.parser.tokenizer.stream.charEncoding, tuple) or len(self.parser.tokenizer.stream.charEncoding) != 2:
+746:                self.parser.tokenizer.stream.charEncoding = ("utf-8", "certain")
+747:            if self.parser.tokenizer.stream.charEncoding[1] == "tentative":
+748:                if "chars
+...[truncated 2603 chars]
+
+=== STEP 14 ===
+AGENT:
+The code has been updated to include a check for the `charEncoding` attribute. If the `charEncoding` attribute is not set or is not a tuple with two elements, it will be set to the default value of `("utf-8", "certain")`. This should handle the case where the `charEncoding` attribute is not being set correctly.
+
+Before submitting the changes, it would be prudent to run the reproduce.py code again to ensure that this change has the desired effect. I see that "Current directory" is still `/bleach`, so we can just run `reproduce.py` directly.
+
+```
+python reproduce.py
+```
+OBSERVATION:
+
+
+    <meta>
+
+
+
+
+
+
+(Open file: /bleach/bleach/_vendor/html5lib/html5parser.py)
+(Current directory: /bleach)
+bash-$
+
+=== STEP 15 ===
+AGENT:
+The output is now `<meta>` which suggests that the issue has been resolved. Let's remove the reproduce.py file since it is no longer needed.
+
+```
+rm reproduce.py
+```
+OBSERVATION:
+Your command ran successfully and did not produce any output.
+(Open file: /bleach/bleach/_vendor/html5lib/html5parser.py)
+(Current directory: /bleach)
+bash-$
+
+=== STEP 16 ===
+AGENT:
+The `reproduce.py` file has been successfully deleted. Now that we have fixed the issue and verified the solution, we should submit our changes to the code base. Let's submit the changes using the `submit` command.
+
+```
+submit
+```
+
+=== FINAL PATCH ===
+
+diff --git a/bleach/_vendor/html5lib/html5parser.py b/bleach/_vendor/html5lib/html5parser.py
+index 9d39b9d..5f2d492 100644
+--- a/bleach/_vendor/html5lib/html5parser.py
++++ b/bleach/_vendor/html5lib/html5parser.py
+@@ -742,6 +742,8 @@ def getPhases(debug):
+             token["selfClosingAcknowledged"] = True
+ 
+             attributes = token["data"]
++            if not hasattr(self.parser.tokenizer.stream, 'charEncoding') or not isinstance(self.parser.tokenizer.stream.charEncoding, tuple) or len(self.parser.tokenizer.stream.charEncoding) != 2:
++                self.parser.tokenizer.stream.charEncoding = ("utf-8", "certain")
+             if self.parser.tokenizer.stream.charEncoding[1] == "tentative":
+                 if "charset" in attributes:
+                     self.parser.tokenizer.stream.changeEncoding(attributes["charset"])

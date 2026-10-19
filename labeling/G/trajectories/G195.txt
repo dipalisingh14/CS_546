@@ -1,0 +1,687 @@
+G195  |  steps: 14
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+Load system default SSL cert
+This issue applies to the SMTP SSL security mode.  Use the system's default SSL certificate chain.
+
+From https://docs.python.org/3/library/smtplib.html :
+
+> Please use [ssl.SSLContext.load_cert_chain()](https://docs.python.org/3/library/ssl.html#ssl.SSLContext.load_cert_chain) instead, or let [ssl.create_default_context()](https://docs.python.org/3/library/ssl.html#ssl.create_default_context) select the system’s trusted CA certificates for you.
+
+INSTRUCTIONS:
+Now, you're going to solve this issue on your own. Your terminal session has started and you're in the repository's root directory. You can use any bash commands or the special interface to help you. Edit all the files you need to and run any checks or tests that you want.
+Remember, YOU CAN ONLY ENTER ONE COMMAND AT A TIME. You should always wait for feedback after every command.
+When you're satisfied with all of the changes you've made, you can submit your changes to the code base by simply running the submit command.
+Note however that you cannot use any interactive session commands (e.g. python, vim) in this environment, but you can write scripts and run them. E.g. you can write a python script and then run it with `python <script_name>.py`.
+
+NOTE ABOUT THE EDIT COMMAND: Indentation really matters! When editing a file, make sure to insert appropriate indentation before each line!
+
+IMPORTANT TIPS:
+1. Always start by trying to replicate the bug that the issues discusses.
+   If the issue includes code for reproducing the bug, we recommend that you re-implement that in your environment, and run it to make sure you can reproduce the bug.
+   Then start trying to fix it.
+   When you think you've fixed the bug, re-run the bug reproduction script to make sure that the bug has indeed been fixed.
+
+   If the bug reproduction script does not print anything when it successfully runs, we recommend adding a print("Script completed successfully, no errors.") command at the end of the file,
+   so that you can be sure that the script indeed ran fine all the way through.
+
+2. If you run a command and it doesn't work, try running a different command. A command that did not work once will not work the second time unless you modify it!
+
+3. If you open a file and need to get to an area around a specific line that is not in the first 100 lines, say line 583, don't just use the scroll_down command 
+...[truncated 1098 chars]
+
+=== STEP 1 ===
+AGENT:
+To address the issue, we need to locate the code responsible for handling SMTP SSL security mode and update it to use the system's default SSL certificate chain. The issue provides guidance to use `ssl.SSLContext.load_cert_chain()` or let `ssl.create_default_context()` select the system’s trusted CA certificates.
+
+First, we need to find the file containing the SMTP handling code. Since we're dealing with SMTP, it's likely that the file is named something related to SMTP or email. Let's search the directory for files related to SMTP or email.
+```
+find_file "smtp"
+```
+
+OBSERVATION:
+No matches found for "smtp" in /mailmerge
+
+(Open file: n/a)
+(Current directory: /mailmerge)
+bash-$
+
+=== STEP 2 ===
+AGENT:
+Since we didn't find any matches for "smtp," let's try searching for "email" as it might be used in the file name or directory structure.
+```
+find_file "email"
+```
+
+OBSERVATION:
+No matches found for "email" in /mailmerge
+
+(Open file: n/a)
+(Current directory: /mailmerge)
+bash-$
+
+=== STEP 3 ===
+AGENT:
+Since we haven't found any matches for "smtp" or "email," let's search for the term "ssl" as it might be used in the file name or directory structure related to SSL handling.
+```
+find_file "ssl"
+```
+
+OBSERVATION:
+No matches found for "ssl" in /mailmerge
+
+(Open file: n/a)
+(Current directory: /mailmerge)
+bash-$
+
+=== STEP 4 ===
+AGENT:
+It seems that we haven't found any matches for "smtp," "email," or "ssl." Let's try a more general search term like "cert" which might be used in the file name or directory structure related to certificate handling.
+```
+find_file "cert"
+```
+
+OBSERVATION:
+No matches found for "cert" in /mailmerge
+
+(Open file: n/a)
+(Current directory: /mailmerge)
+bash-$
+
+=== STEP 5 ===
+AGENT:
+Since we haven't found any matches for the search terms we've tried, let's list the contents of the current directory to see if there are any files or directories that might indicate where the SMTP or SSL handling code is located.
+```
+ls -a
+```
+OBSERVATION:
+.
+..
+.editorconfig
+.git
+.github
+.gitignore
+.pylintrc
+CONTRIBUTING.md
+LICENSE
+MANIFEST.in
+README.md
+mailmerge
+mailmerge.egg-info
+setup.py
+tests
+tox.ini
+
+(Open file: n/a)
+(Current directory: /mailmerge)
+bash-$
+
+=== STEP 6 ===
+AGENT:
+It looks like we have a directory called `mailmerge` which likely contains the source code for the project. Let's list the contents of the `mailmerge` directory to see if there are any files related to SMTP or SSL handling.
+```
+ls -a mailmerge
+```
+OBSERVATION:
+.
+..
+__init__.py
+__main__.py
+exceptions.py
+sendmail_client.py
+template_message.py
+
+(Open file: n/a)
+(Current directory: /mailmerge)
+bash-$
+
+=== STEP 7 ===
+AGENT:
+The `sendmail_client.py` file in the `mailmerge` directory is likely the one handling the SMTP communication. Let's open this file to inspect the code related to SMTP and SSL handling.
+```
+open mailmerge/sendmail_client.py
+```
+OBSERVATION:
+[File: /mailmerge/mailmerge/sendmail_client.py (168 lines total)]
+1:"""
+2:SMTP client reads configuration and sends message.
+3:
+4:Andrew DeOrio <awdeorio@umich.edu>
+5:"""
+6:import collections
+7:import socket
+8:import smtplib
+9:import configparser
+10:import getpass
+11:import datetime
+12:import base64
+13:from . import exceptions
+14:
+15:# Type to store info read from config file
+16:MailmergeConfig = collections.namedtuple(
+17:    "MailmergeConfig",
+18:    ["username", "host", "port", "security", "ratelimit"],
+19:)
+20:
+21:
+22:class SendmailClient:
+23:    """Represent a client connection to an SMTP server."""
+24:
+25:    def __init__(self, config_path, dry_run=False):
+26:        """Read configuration from server configuration file."""
+27:        self.config_path = config_path
+28:        self.dry_run = dry_run  # Do not send real messages
+29:        self.config = None      # Config read from config_path by read_config()
+30:        self.password = None    # Password read from stdin
+31:        self.lastsent = None    # Timestamp of last successful send
+32:        self.read_config()
+33:
+34:    def read_config(self):
+35:        """Read configuration file and return a MailmergeConfig object."""
+36:        try:
+37:            parser = configparser.RawConfigParser()
+38:            parser.read(str(self.config_path))
+39:            host = parser.get("smtp_server", "host")
+40:            port = parser.getint("smtp_server", "port")
+41:            security = parser.get("smtp_server", "security", fallback=None)
+42:            username = parser.get("smtp_server", "username", fallback=None)
+43:            ratelimit = parser.getint("smtp_server", "ratelimit", fallback=0)
+44:        except (configparser.Error, ValueError) as err:
+45:            raise exceptions.MailmergeError(f"{self.config_path}: {err}")
+46:
+47:        # Coerce legacy option "security = Never"
+48:        if security == "Never":
+49:            security = None
+50:
+51:        # Verify security type
+52:        if security not in [None, "SSL/TLS", "STARTTLS", "PLAIN", "XOAUTH"]:
+53:            raise exceptions.MailmergeError(
+54:                f"{self.config_path}: unrecognized security type: '{security}'"
+55:            )
+56:
+57:        # Verify username
+58:        if security is not None and username is None:
+59:            raise exceptions.MailmergeError(
+60:                f"{self.config_path}: username is required for "
+61:                f"security type '{security}'"
+62:            )
+63:
+64:        # Save vali
+...[truncated 1739 chars]
+
+=== STEP 8 ===
+AGENT:
+We have the `sendmail_client.py` file open which contains the SMTP and SSL handling code. The issue describes that we should use `ssl.SSLContext.load_cert_chain()` or let `ssl.create_default_context()` select the system’s trusted CA certificates. 
+
+Looking at the code, we see that there are separate methods for handling different security types, such as `self.sendmail_ssltls` and `self.sendmail_starttls`. We should inspect these methods to see how they currently handle SSL certificate chains.
+
+Let's start by scrolling down to see the implementation of `self.sendmail_ssltls` and `self.sendmail_starttls`.
+```
+scroll_down
+```
+OBSERVATION:
+[File: /mailmerge/mailmerge/sendmail_client.py (168 lines total)]
+(68 more lines above)
+69:    def sendmail(self, sender, recipients, message):
+70:        """Send email message."""
+71:        if self.dry_run:
+72:            return
+73:
+74:        # Check if we've hit the rate limit
+75:        now = datetime.datetime.now()
+76:        if self.config.ratelimit and self.lastsent:
+77:            waittime = datetime.timedelta(minutes=1.0 / self.config.ratelimit)
+78:            if now - self.lastsent < waittime:
+79:                raise exceptions.MailmergeRateLimitError()
+80:
+81:        # Ask for password if necessary
+82:        if self.config.security is not None and self.password is None:
+83:            self.password = getpass.getpass(
+84:                f">>> password for {self.config.username} on "
+85:                f"{self.config.host}: "
+86:            )
+87:
+88:        # Send
+89:        host, port = self.config.host, self.config.port
+90:        try:
+91:            if self.config.security == "SSL/TLS":
+92:                self.sendmail_ssltls(sender, recipients, message)
+93:            elif self.config.security == "STARTTLS":
+94:                self.sendmail_starttls(sender, recipients, message)
+95:            elif self.config.security == "PLAIN":
+96:                self.sendmail_plain(sender, recipients, message)
+97:            elif self.config.security == "XOAUTH":
+98:                self.sendmail_xoauth(sender, recipients, message)
+99:            elif self.config.security is None:
+100:                self.sendmail_clear(sender, recipients, message)
+101:        except smtplib.SMTPAuthenticationError as err:
+102:            raise exceptions.MailmergeError(
+103:                f"{host}:{port} failed to authenticate "
+104:                f"user '{self.config.username}': {err}"
+105:            )
+106:        except smtplib.SMTPException as err:
+107:            raise exceptions.MailmergeError(
+108:                f"{host}:{port} failed to send message: {err}"
+109:            )
+110:        except socket.error as err:
+111:            raise exceptions.MailmergeError(
+112:                f"{host}:{port} failed to connect to server: {err}"
+113:            )
+114:
+115:        # Update timestamp of last sent message
+116:        self.lastsent = now
+117:
+118:    def sendmail_ssltls(self, sender, recipients, message):
+119:        """Send email message with SSL/TLS security."""
+120:        message_flattened = str(message)
+121:        with smtplib.SMTP_SSL(self.config.host, 
+...[truncated 2378 chars]
+
+=== STEP 9 ===
+AGENT:
+We've scrolled down and seen the implementation of `sendmail_ssltls` and `sendmail_starttls`. The `sendmail_ssltls` method uses `smtplib.SMTP_SSL` which already uses SSL/TLS encryption, and the `sendmail_starttls` method uses `smtplib.SMTP` with the `starttls` method called to upgrade the connection to TLS.
+
+The issue describes that we should use `ssl.SSLContext.load_cert_chain()` or let `ssl.create_default_context()` select the system’s trusted CA certificates. We can see that the current implementation does not explicitly load a certificate chain or use `ssl.create_default_context()`.
+
+To address the issue, we should update the `sendmail_ssltls` and `sendmail_starttls` methods to use `ssl.SSLContext.load_cert_chain()` or `ssl.create_default_context()`. Let's start by editing the `sendmail_ssltls` method to use `ssl.create_default_context()` as it's the simpler of the two options.
+
+We'll edit the `sendmail_ssltls` method to use `ssl.create_default_context()` and then make a similar change to the `sendmail_starttls` method.
+```
+edit 118:123
+    def sendmail_ssltls(self, sender, recipients, message):
+        """Send email message with SSL/TLS security."""
+        message_flattened = str(message)
+        context = ssl.create_default_context()
+        with smtplib.SMTP_SSL(self.config.host, self.config.port, context=context) as smtp:
+            smtp.login(self.config.username, self.password)
+            smtp.sendmail(sender, recipients, message_flattened)
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- F821 undefined name 'ssl'
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /mailmerge/mailmerge/sendmail_client.py (169 lines total)]
+(111 more lines above)
+112:                f"{host}:{port} failed to connect to server: {err}"
+113:            )
+114:
+115:        # Update timestamp of last sent message
+116:        self.lastsent = now
+117:
+118:    def sendmail_ssltls(self, sender, recipients, message):
+119:        """Send email message with SSL/TLS security."""
+120:        message_flattened = str(message)
+121:        context = ssl.create_default_context()
+122:        with smtplib.SMTP_SSL(self.config.host, self.config.port, context=context) as smtp:
+123:            smtp.login(self.config.username, self.password)
+124:            smtp.sendmail(sender, recipients, message_flattened)
+125:
+126:    def sendmail_starttls(self, sender, recipients, message):
+127:        """Send email message with STARTTLS security."""
+128:        message_flattened = str(message)
+(41 more lines below)
+-------------------------------------------------
+
+This is the original code before your edit
+-------------------------------------------------
+[File: /mailmerge/mailmerge/sendmail_client.py (168 lines total)]
+(112 more lines above)
+113:            )
+114:
+115:        # Update timestamp of last sent message
+116:        self.lastsent = now
+117:
+118:    def sendmail_ssltls(self, sender, recipients, message):
+119:        """Send email message with SSL/TLS security."""
+120:        message_flattened = str(message)
+121:        with smtplib.SMTP_SSL(self.config.host, self.config.port) as smtp:
+122:            smtp.login(self.config.username, self.password)
+123:            smtp.sendmail(sender, recipients, message_flattened)
+124:
+125:    def sendmail_starttls(self, sender, recipients, message):
+126:        """Send email message with STARTTLS security."""
+127:        message_flattened = str(message)
+128:        with smtplib.SMTP(self.config.host, self.config.port) as smtp:
+(40 more lines below)
+-------------------------------------------------
+Your changes have NOT been applied. Please fix your edit command and try again.
+You either need to 1) Specify the correct start/end line arguments or 2) Correct your edit code.
+DO NOT re-run the same failed edit command. Running it again will lead to the same e
+...[truncated 98 chars]
+
+=== STEP 10 ===
+AGENT:
+The error indicates that `ssl` is an undefined name, which means it's being used without being imported. To fix this, we need to import the `ssl` module at the top of the file. Let's add the necessary import statement.
+```
+edit 1:1
+import ssl
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- E999 SyntaxError: unterminated triple-quoted string literal (detected at line 168)
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /mailmerge/mailmerge/sendmail_client.py (168 lines total)]
+1:import ssl
+2:SMTP client reads configuration and sends message.
+3:
+4:Andrew DeOrio <awdeorio@umich.edu>
+5:"""
+6:import collections
+7:import socket
+8:import smtplib
+9:import configparser
+10:import getpass
+(158 more lines below)
+-------------------------------------------------
+
+This is the original code before your edit
+-------------------------------------------------
+[File: /mailmerge/mailmerge/sendmail_client.py (168 lines total)]
+1:"""
+2:SMTP client reads configuration and sends message.
+3:
+4:Andrew DeOrio <awdeorio@umich.edu>
+5:"""
+6:import collections
+7:import socket
+8:import smtplib
+9:import configparser
+10:import getpass
+(158 more lines below)
+-------------------------------------------------
+Your changes have NOT been applied. Please fix your edit command and try again.
+You either need to 1) Specify the correct start/end line arguments or 2) Correct your edit code.
+DO NOT re-run the same failed edit command. Running it again will lead to the same error.
+
+(Open file: /mailmerge/mailmerge/sendmail_client.py)
+(Current directory: /mailmerge)
+bash-$
+
+=== STEP 11 ===
+AGENT:
+It seems that I mistakenly tried to edit the first line which was a docstring. Let me correct that by properly adding the import statement after the docstring.
+```
+edit 5:5
+"""
+import ssl
+end_of_edit
+```
+OBSERVATION:
+[File: /mailmerge/mailmerge/sendmail_client.py (169 lines total)]
+1:"""
+2:SMTP client reads configuration and sends message.
+3:
+4:Andrew DeOrio <awdeorio@umich.edu>
+5:"""
+6:import ssl
+7:import collections
+8:import socket
+9:import smtplib
+10:import configparser
+11:import getpass
+12:import datetime
+13:import base64
+14:from . import exceptions
+15:
+16:# Type to store info read from config file
+17:MailmergeConfig = collections.namedtuple(
+18:    "MailmergeConfig",
+19:    ["username", "host", "port", "security", "ratelimit"],
+20:)
+21:
+22:
+23:class SendmailClient:
+24:    """Represent a client connection to an SMTP server."""
+25:
+26:    def __init__(self, config_path, dry_run=False):
+27:        """Read configuration from server configuration file."""
+28:        self.config_path = config_path
+29:        self.dry_run = dry_run  # Do not send real messages
+30:        self.config = None      # Config read from config_path by read_config()
+31:        self.password = None    # Password read from stdin
+32:        self.lastsent = None    # Timestamp of last successful send
+33:        self.read_config()
+34:
+35:    def read_config(self):
+36:        """Read configuration file and return a MailmergeConfig object."""
+37:        try:
+38:            parser = configparser.RawConfigParser()
+39:            parser.read(str(self.config_path))
+40:            host = parser.get("smtp_server", "host")
+41:            port = parser.getint("smtp_server", "port")
+42:            security = parser.get("smtp_server", "security", fallback=None)
+43:            username = parser.get("smtp_server", "username", fallback=None)
+44:            ratelimit = parser.getint("smtp_server", "ratelimit", fallback=0)
+45:        except (configparser.Error, ValueError) as err:
+46:            raise exceptions.MailmergeError(f"{self.config_path}: {err}")
+47:
+48:        # Coerce legacy option "security = Never"
+49:        if security == "Never":
+50:            security = None
+51:
+52:        # Verify security type
+53:        if security not in [None, "SSL/TLS", "STARTTLS", "PLAIN", "XOAUTH"]:
+54:            raise exceptions.MailmergeError(
+55:                f"{self.config_path}: unrecognized security type: '{security}'"
+56:            )
+57:
+58:        # Verify username
+59:        if security is not None and username is None:
+60:            raise exceptions.MailmergeError(
+61:                f"{self.config_path}: username is required for "
+62:                f"security type '{security}'"
+63:            )
+64:
+65:     
+...[truncated 1838 chars]
+
+=== STEP 12 ===
+AGENT:
+The `ssl` module has been successfully imported. Now we can proceed to edit the `sendmail_ssltls` method to use `ssl.create_default_context()` as we originally intended.
+```
+edit 118:123
+    def sendmail_ssltls(self, sender, recipients, message):
+        """Send email message with SSL/TLS security."""
+        message_flattened = str(message)
+        context = ssl.create_default_context()
+        with smtplib.SMTP_SSL(self.config.host, self.config.port, context=context) as smtp:
+            smtp.login(self.config.username, self.password)
+            smtp.sendmail(sender, recipients, message_flattened)
+end_of_edit
+```
+OBSERVATION:
+[File: /mailmerge/mailmerge/sendmail_client.py (170 lines total)]
+(67 more lines above)
+68:        )
+69:
+70:    def sendmail(self, sender, recipients, message):
+71:        """Send email message."""
+72:        if self.dry_run:
+73:            return
+74:
+75:        # Check if we've hit the rate limit
+76:        now = datetime.datetime.now()
+77:        if self.config.ratelimit and self.lastsent:
+78:            waittime = datetime.timedelta(minutes=1.0 / self.config.ratelimit)
+79:            if now - self.lastsent < waittime:
+80:                raise exceptions.MailmergeRateLimitError()
+81:
+82:        # Ask for password if necessary
+83:        if self.config.security is not None and self.password is None:
+84:            self.password = getpass.getpass(
+85:                f">>> password for {self.config.username} on "
+86:                f"{self.config.host}: "
+87:            )
+88:
+89:        # Send
+90:        host, port = self.config.host, self.config.port
+91:        try:
+92:            if self.config.security == "SSL/TLS":
+93:                self.sendmail_ssltls(sender, recipients, message)
+94:            elif self.config.security == "STARTTLS":
+95:                self.sendmail_starttls(sender, recipients, message)
+96:            elif self.config.security == "PLAIN":
+97:                self.sendmail_plain(sender, recipients, message)
+98:            elif self.config.security == "XOAUTH":
+99:                self.sendmail_xoauth(sender, recipients, message)
+100:            elif self.config.security is None:
+101:                self.sendmail_clear(sender, recipients, message)
+102:        except smtplib.SMTPAuthenticationError as err:
+103:            raise exceptions.MailmergeError(
+104:                f"{host}:{port} failed to authenticate "
+105:                f"user '{self.config.username}': {err}"
+106:            )
+107:        except smtplib.SMTPException as err:
+108:            raise exceptions.MailmergeError(
+109:                f"{host}:{port} failed to send message: {err}"
+110:            )
+111:        except socket.error as err:
+112:            raise exceptions.MailmergeError(
+113:                f"{host}:{port} failed to connect to server: {err}"
+114:            )
+115:
+116:        # Update timestamp of last sent message
+117:        self.lastsent = now
+118:    def sendmail_ssltls(self, sender, recipients, message):
+119:        """Send email message with SSL/TLS security."""
+120:        message_flattened = str(message)
+121:        context = ssl.create_defaul
+...[truncated 2515 chars]
+
+=== STEP 13 ===
+AGENT:
+The `sendmail_ssltls` method has been updated to use `ssl.create_default_context()`. Now we need to make a similar change to the `sendmail_starttls` method to ensure that it also uses the system’s trusted CA certificates. We'll edit the `sendmail_starttls` method next.
+```
+edit 125:135
+    def sendmail_starttls(self, sender, recipients, message):
+        """Send email message with STARTTLS security."""
+        message_flattened = str(message)
+        context = ssl.create_default_context()
+        with smtplib.SMTP(self.config.host, self.config.port) as smtp:
+            smtp.ehlo()
+            smtp.starttls(context=context)
+            smtp.ehlo()
+            smtp.login(self.config.username, self.password)
+            smtp.sendmail(sender, recipients, message_flattened)
+end_of_edit
+```
+OBSERVATION:
+[File: /mailmerge/mailmerge/sendmail_client.py (169 lines total)]
+(69 more lines above)
+70:    def sendmail(self, sender, recipients, message):
+71:        """Send email message."""
+72:        if self.dry_run:
+73:            return
+74:
+75:        # Check if we've hit the rate limit
+76:        now = datetime.datetime.now()
+77:        if self.config.ratelimit and self.lastsent:
+78:            waittime = datetime.timedelta(minutes=1.0 / self.config.ratelimit)
+79:            if now - self.lastsent < waittime:
+80:                raise exceptions.MailmergeRateLimitError()
+81:
+82:        # Ask for password if necessary
+83:        if self.config.security is not None and self.password is None:
+84:            self.password = getpass.getpass(
+85:                f">>> password for {self.config.username} on "
+86:                f"{self.config.host}: "
+87:            )
+88:
+89:        # Send
+90:        host, port = self.config.host, self.config.port
+91:        try:
+92:            if self.config.security == "SSL/TLS":
+93:                self.sendmail_ssltls(sender, recipients, message)
+94:            elif self.config.security == "STARTTLS":
+95:                self.sendmail_starttls(sender, recipients, message)
+96:            elif self.config.security == "PLAIN":
+97:                self.sendmail_plain(sender, recipients, message)
+98:            elif self.config.security == "XOAUTH":
+99:                self.sendmail_xoauth(sender, recipients, message)
+100:            elif self.config.security is None:
+101:                self.sendmail_clear(sender, recipients, message)
+102:        except smtplib.SMTPAuthenticationError as err:
+103:            raise exceptions.MailmergeError(
+104:                f"{host}:{port} failed to authenticate "
+105:                f"user '{self.config.username}': {err}"
+106:            )
+107:        except smtplib.SMTPException as err:
+108:            raise exceptions.MailmergeError(
+109:                f"{host}:{port} failed to send message: {err}"
+110:            )
+111:        except socket.error as err:
+112:            raise exceptions.MailmergeError(
+113:                f"{host}:{port} failed to connect to server: {err}"
+114:            )
+115:
+116:        # Update timestamp of last sent message
+117:        self.lastsent = now
+118:    def sendmail_ssltls(self, sender, recipients, message):
+119:        """Send email message with SSL/TLS security."""
+120:        message_flattened = str(message)
+121:        context = ssl.create_default_context()
+122: 
+...[truncated 2656 chars]
+
+=== STEP 14 ===
+AGENT:
+Both the `sendmail_ssltls` and `sendmail_starttls` methods have been updated to use `ssl.create_default_context()`. This should address the issue of loading the system default SSL cert. 
+
+Now that the changes have been made, we should submit our updates to the code base. Let's use the `submit` command to finalize these changes.
+```
+submit
+```
+
+=== FINAL PATCH ===
+
+diff --git a/mailmerge/sendmail_client.py b/mailmerge/sendmail_client.py
+index 80d0a89..7d2766e 100644
+--- a/mailmerge/sendmail_client.py
++++ b/mailmerge/sendmail_client.py
+@@ -3,6 +3,7 @@ SMTP client reads configuration and sends message.
+ 
+ Andrew DeOrio <awdeorio@umich.edu>
+ """
++import ssl
+ import collections
+ import socket
+ import smtplib
+@@ -114,20 +115,20 @@ class SendmailClient:
+ 
+         # Update timestamp of last sent message
+         self.lastsent = now
+-
+     def sendmail_ssltls(self, sender, recipients, message):
+         """Send email message with SSL/TLS security."""
+         message_flattened = str(message)
+-        with smtplib.SMTP_SSL(self.config.host, self.config.port) as smtp:
++        context = ssl.create_default_context()
++        with smtplib.SMTP_SSL(self.config.host, self.config.port, context=context) as smtp:
+             smtp.login(self.config.username, self.password)
+             smtp.sendmail(sender, recipients, message_flattened)
+-
+     def sendmail_starttls(self, sender, recipients, message):
+         """Send email message with STARTTLS security."""
+         message_flattened = str(message)
++        context = ssl.create_default_context()
+         with smtplib.SMTP(self.config.host, self.config.port) as smtp:
+             smtp.ehlo()
+-            smtp.starttls()
++            smtp.starttls(context=context)
+             smtp.ehlo()
+             smtp.login(self.config.username, self.password)
+             smtp.sendmail(sender, recipients, message_flattened)

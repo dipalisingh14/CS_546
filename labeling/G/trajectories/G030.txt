@@ -1,0 +1,402 @@
+G030  |  steps: 9
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+lenient_issubclass does not work for generic aliases
+### Checks
+
+* [x] I added a descriptive title to this issue
+* [x] I have searched (google, github) for similar issues and couldn't find anything
+* [x] I have read and followed [the docs](https://pydantic-docs.helpmanual.io/) and still think this is a bug
+
+# Bug
+
+Output of `python -c "import pydantic.utils; print(pydantic.utils.version_info())"`:
+```
+             pydantic version: 1.7.3
+            pydantic compiled: False
+                 install path: /home/user/pydantic/pydantic
+               python version: 3.9.0 (default, Nov 15 2020, 14:28:56)  [GCC 7.3.0]
+                     platform: Linux-5.4.0-65-generic-x86_64-with-glibc2.31
+     optional deps. installed: ['devtools', 'dotenv', 'email-validator', 'typing-extensions']
+```
+
+Using `lenient_issubclass` breaks for `GernicAlias` types.
+This is important in python >= 3.9 as the typing become the default for defining types.
+
+
+Reproducible example:
+
+```py
+from pydantic.utils import lenient_issubclass
+from collections.abc import Mapping
+# should not raise an error here:
+assert lenient_issubclass(list[str], Mapping) is False
+```
+
+raises:
+```
+    if lenient_issubclass(param.annotation, Request):
+    \lib\site-packages\pydantic\utils.py:151: in lenient_issubclass
+    return isinstance(cls, type) and issubclass(cls, class_or_tuple)
+    \lib\abc.py:102: in __subclasscheck__
+    return _abc_subclasscheck(cls, subclass)
+E   TypeError: issubclass() arg 1 must be a class
+```
+
+
+
+
+INSTRUCTIONS:
+Now, you're going to solve this issue on your own. Your terminal session has started and you're in the repository's root directory. You can use any bash commands or the special interface to help you. Edit all the files you need to and run any checks or tests that you want.
+Remember, YOU CAN ONLY ENTER ONE COMMAND AT A TIME. You should always wait for feedback after every command.
+When you're satisfied with all of the changes you've made, you can submit your changes to the code base by simply running the submit command.
+Note however that you cannot use any interactive session commands (e.g. python, vim) in this environment, but you can write scripts and run them. E.g. you can write a python script and then run it with `python <script_name>.py`.
+
+NOTE ABOUT THE EDIT COMMAND: Indentation really matters! When editing a file, make sure to ins
+...[truncated 2154 chars]
+
+=== STEP 1 ===
+AGENT:
+First, let's start by reproducing the issue using the example code provided. We'll create a new file called `reproduce_bug.py` and paste the example code into it.
+
+```
+create reproduce_bug.py
+```
+OBSERVATION:
+[File: /pydantic/reproduce_bug.py (1 lines total)]
+1:
+
+(Open file: /pydantic/reproduce_bug.py)
+(Current directory: /pydantic)
+bash-$
+
+=== STEP 2 ===
+AGENT:
+Now let's paste in the example code from the issue into `reproduce_bug.py`.
+
+```
+edit 1:1
+from pydantic.utils import lenient_issubclass
+from collections.abc import Mapping
+
+# should not raise an error here:
+assert lenient_issubclass(list[str], Mapping) is False
+end_of_edit
+```
+OBSERVATION:
+[File: /pydantic/reproduce_bug.py (5 lines total)]
+1:from pydantic.utils import lenient_issubclass
+2:from collections.abc import Mapping
+3:
+4:# should not raise an error here:
+5:assert lenient_issubclass(list[str], Mapping) is False
+File updated. Please review the changes and make sure they are correct (correct indentation, no duplicate lines, etc). Edit the file again if necessary.
+
+(Open file: /pydantic/reproduce_bug.py)
+(Current directory: /pydantic)
+bash-$
+
+=== STEP 3 ===
+AGENT:
+The example code has been added to `reproduce_bug.py`. Now, let's run the script to see if we can reproduce the issue.
+
+```
+python reproduce_bug.py
+```
+OBSERVATION:
+Traceback (most recent call last):
+  File "/pydantic/reproduce_bug.py", line 5, in <module>
+    assert lenient_issubclass(list[str], Mapping) is False
+  File "/pydantic/pydantic/utils.py", line 152, in lenient_issubclass
+    return isinstance(cls, type) and issubclass(cls, class_or_tuple)
+  File "/opt/conda/envs/pydantic/lib/python3.9/abc.py", line 123, in __subclasscheck__
+    return _abc_subclasscheck(cls, subclass)
+TypeError: issubclass() arg 1 must be a class
+
+(Open file: /pydantic/reproduce_bug.py)
+(Current directory: /pydantic)
+bash-$
+
+=== STEP 4 ===
+AGENT:
+The error has been successfully reproduced, which confirms the issue. The traceback indicates that the error occurs in the `lenient_issubclass` function in the `pydantic/utils.py` file. Let's open the `utils.py` file and navigate to line 152 to see the relevant code.
+
+```
+open pydantic/utils.py 152
+```
+OBSERVATION:
+[File: /pydantic/pydantic/utils.py (661 lines total)]
+(136 more lines above)
+137:
+138:
+139:def validate_field_name(bases: List[Type['BaseModel']], field_name: str) -> None:
+140:    """
+141:    Ensure that the field's name does not shadow an existing attribute of the model.
+142:    """
+143:    for base in bases:
+144:        if getattr(base, field_name, None):
+145:            raise NameError(
+146:                f'Field name "{field_name}" shadows a BaseModel attribute; '
+147:                f'use a different field name with "alias=\'{field_name}\'".'
+148:            )
+149:
+150:
+151:def lenient_issubclass(cls: Any, class_or_tuple: Union[Type[Any], Tuple[Type[Any], ...]]) -> bool:
+152:    return isinstance(cls, type) and issubclass(cls, class_or_tuple)
+153:
+154:
+155:def in_ipython() -> bool:
+156:    """
+157:    Check whether we're in an ipython environment, including jupyter notebooks.
+158:    """
+159:    try:
+160:        eval('__IPYTHON__')
+161:    except NameError:
+162:        return False
+163:    else:  # pragma: no cover
+164:        return True
+165:
+166:
+167:KeyType = TypeVar('KeyType')
+168:
+169:
+170:def deep_update(mapping: Dict[KeyType, Any], *updating_mappings: Dict[KeyType, Any]) -> Dict[KeyType, Any]:
+171:    updated_mapping = mapping.copy()
+172:    for updating_mapping in updating_mappings:
+173:        for k, v in updating_mapping.items():
+174:            if k in updated_mapping and isinstance(updated_mapping[k], dict) and isinstance(v, dict):
+175:                updated_mapping[k] = deep_update(updated_mapping[k], v)
+176:            else:
+177:                updated_mapping[k] = v
+178:    return updated_mapping
+179:
+180:
+181:def update_not_none(mapping: Dict[Any, Any], **update: Any) -> None:
+182:    mapping.update({k: v for k, v in update.items() if v is not None})
+183:
+184:
+185:def almost_equal_floats(value_1: float, value_2: float, *, delta: float = 1e-8) -> bool:
+186:    """
+187:    Return True if two floats are almost equal
+188:    """
+189:    return abs(value_1 - value_2) <= delta
+190:
+191:
+192:def generate_model_signature(
+193:    init: Callable[..., None], fields: Dict[str, 'ModelField'], config: Type['BaseConfig']
+194:) -> 'Signature':
+195:    """
+196:    Generate signature for model based on its fields
+197:    """
+198:    from inspect import Parameter, Signature, signature
+199:
+200:    present_params = signature(init).parameters.values()
+201:    merged_params: Dict[str, Parameter] = {}
+202:    var_kw = None
+203:    use_var_kw = False
+204:
+...[truncated 1587 chars]
+
+=== STEP 5 ===
+AGENT:
+The issue is occurring because the `lenient_issubclass` function is not handling generic aliases correctly. The `issubclass` function is raising a `TypeError` because it expects a class as its first argument, but it's receiving a generic alias.
+
+To fix this, we need to check if the `cls` argument is a generic alias and handle it appropriately. We can use the `types.GenericAlias` type to check for generic aliases.
+
+Let's edit the `lenient_issubclass` function to handle generic aliases.
+
+```
+edit 152:152
+    if isinstance(cls, types.GenericAlias):
+        cls = cls.__origin__
+    return isinstance(cls, type) and issubclass(cls, class_or_tuple)
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- F821 undefined name 'types'
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /pydantic/pydantic/utils.py (663 lines total)]
+(145 more lines above)
+146:                f'Field name "{field_name}" shadows a BaseModel attribute; '
+147:                f'use a different field name with "alias=\'{field_name}\'".'
+148:            )
+149:
+150:
+151:def lenient_issubclass(cls: Any, class_or_tuple: Union[Type[Any], Tuple[Type[Any], ...]]) -> bool:
+152:    if isinstance(cls, types.GenericAlias):
+153:        cls = cls.__origin__
+154:    return isinstance(cls, type) and issubclass(cls, class_or_tuple)
+155:
+156:
+157:def in_ipython() -> bool:
+158:    """
+(505 more lines below)
+-------------------------------------------------
+
+This is the original code before your edit
+-------------------------------------------------
+[File: /pydantic/pydantic/utils.py (661 lines total)]
+(146 more lines above)
+147:                f'use a different field name with "alias=\'{field_name}\'".'
+148:            )
+149:
+150:
+151:def lenient_issubclass(cls: Any, class_or_tuple: Union[Type[Any], Tuple[Type[Any], ...]]) -> bool:
+152:    return isinstance(cls, type) and issubclass(cls, class_or_tuple)
+153:
+154:
+155:def in_ipython() -> bool:
+156:    """
+157:    Check whether we're in an ipython environment, including jupyter notebooks.
+(504 more lines below)
+-------------------------------------------------
+Your changes have NOT been applied. Please fix your edit command and try again.
+You either need to 1) Specify the correct start/end line arguments or 2) Correct your edit code.
+DO NOT re-run the same failed edit command. Running it again will lead to the same error.
+
+(Open file: /pydantic/pydantic/utils.py)
+(Current directory: /pydantic)
+bash-$
+
+=== STEP 6 ===
+AGENT:
+It looks like I forgot to import the `types` module, which is why the edit failed. Let's import the `types` module and then make the edit to the `lenient_issubclass` function.
+
+```
+edit 151:152
+import types
+
+def lenient_issubclass(cls: Any, class_or_tuple: Union[Type[Any], Tuple[Type[Any],...]]) -> bool:
+    if isinstance(cls, types.GenericAlias):
+        cls = cls.__origin__
+    return isinstance(cls, type) and issubclass(cls, class_or_tuple)
+end_of_edit
+```
+OBSERVATION:
+[File: /pydantic/pydantic/utils.py (665 lines total)]
+(100 more lines above)
+101:    Stolen approximately from django. Import a dotted module path and return the attribute/class designated by the
+102:    last name in the path. Raise ImportError if the import fails.
+103:    """
+104:    from importlib import import_module
+105:
+106:    try:
+107:        module_path, class_name = dotted_path.strip(' ').rsplit('.', 1)
+108:    except ValueError as e:
+109:        raise ImportError(f'"{dotted_path}" doesn\'t look like a module path') from e
+110:
+111:    module = import_module(module_path)
+112:    try:
+113:        return getattr(module, class_name)
+114:    except AttributeError as e:
+115:        raise ImportError(f'Module "{module_path}" does not define a "{class_name}" attribute') from e
+116:
+117:
+118:def truncate(v: Union[str], *, max_len: int = 80) -> str:
+119:    """
+120:    Truncate a value and add a unicode ellipsis (three dots) to the end if it was too long
+121:    """
+122:    warnings.warn('`truncate` is no-longer used by pydantic and is deprecated', DeprecationWarning)
+123:    if isinstance(v, str) and len(v) > (max_len - 2):
+124:        # -3 so quote + string + … + quote has correct length
+125:        return (v[: (max_len - 3)] + '…').__repr__()
+126:    try:
+127:        v = v.__repr__()
+128:    except TypeError:
+129:        v = v.__class__.__repr__(v)  # in case v is a type
+130:    if len(v) > max_len:
+131:        v = v[: max_len - 1] + '…'
+132:    return v
+133:
+134:
+135:def sequence_like(v: Type[Any]) -> bool:
+136:    return isinstance(v, (list, tuple, set, frozenset, GeneratorType, deque))
+137:
+138:
+139:def validate_field_name(bases: List[Type['BaseModel']], field_name: str) -> None:
+140:    """
+141:    Ensure that the field's name does not shadow an existing attribute of the model.
+142:    """
+143:    for base in bases:
+144:        if getattr(base, field_name, None):
+145:            raise NameError(
+146:                f'Field name "{field_name}" shadows a BaseModel attribute; '
+147:                f'use a different field name with "alias=\'{field_name}\'".'
+148:            )
+149:
+150:
+151:import types
+152:
+153:def lenient_issubclass(cls: Any, class_or_tuple: Union[Type[Any], Tuple[Type[Any],...]]) -> bool:
+154:    if isinstance(cls, types.GenericAlias):
+155:        cls = cls.__origin__
+156:    return isinstance(cls, type) and issubclass(cls, class_or_tuple)
+157:
+158:
+159:def in_ipython() -> bool:
+160:    """
+161:    Check whether we're in an ipython en
+...[truncated 1659 chars]
+
+=== STEP 7 ===
+AGENT:
+The `lenient_issubclass` function has been updated to handle generic aliases. Now, let's run the `reproduce_bug.py` script again to ensure that the issue has been resolved.
+
+```
+python reproduce_bug.py
+```
+OBSERVATION:
+Your command ran successfully and did not produce any output.
+(Open file: /pydantic/pydantic/utils.py)
+(Current directory: /pydantic)
+bash-$
+
+=== STEP 8 ===
+AGENT:
+The script ran successfully without any errors, which indicates that the issue has been resolved. Let's clean up by removing the `reproduce_bug.py` file.
+
+```
+rm reproduce_bug.py
+```
+OBSERVATION:
+Your command ran successfully and did not produce any output.
+(Open file: /pydantic/pydantic/utils.py)
+(Current directory: /pydantic)
+bash-$
+
+=== STEP 9 ===
+AGENT:
+The `reproduce_bug.py` file has been removed successfully. Now that we have fixed the issue and verified the solution, let's submit our changes to the code base.
+
+```
+submit
+```
+
+=== FINAL PATCH ===
+
+diff --git a/pydantic/utils.py b/pydantic/utils.py
+index ab2f3bcd..dbb8e1ff 100644
+--- a/pydantic/utils.py
++++ b/pydantic/utils.py
+@@ -148,7 +148,11 @@ def validate_field_name(bases: List[Type['BaseModel']], field_name: str) -> None
+             )
+ 
+ 
+-def lenient_issubclass(cls: Any, class_or_tuple: Union[Type[Any], Tuple[Type[Any], ...]]) -> bool:
++import types
++
++def lenient_issubclass(cls: Any, class_or_tuple: Union[Type[Any], Tuple[Type[Any],...]]) -> bool:
++    if isinstance(cls, types.GenericAlias):
++        cls = cls.__origin__
+     return isinstance(cls, type) and issubclass(cls, class_or_tuple)
+ 
+ 

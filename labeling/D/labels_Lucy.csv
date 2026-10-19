@@ -1,0 +1,8 @@
+label_id,annotator,n_steps,trajectory_file,verdict,bug_type,first_bad_step,note
+D003,Lucy,16,trajectories/D003.txt,,,,
+D009,Lucy,18,trajectories/D009.txt,,,,
+D015,Lucy,9,trajectories/D015.txt,,,,
+D021,Lucy,10,trajectories/D021.txt,,,,
+D027,Lucy,7,trajectories/D027.txt,,,,
+D033,Lucy,9,trajectories/D033.txt,,,,
+D039,Lucy,12,trajectories/D039.txt,,,,

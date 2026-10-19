@@ -1,0 +1,305 @@
+G194  |  steps: 5
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+Tests failing with Python 3.8
+```
+[   11s] =================================== FAILURES ===================================
+[   11s] ______________________________ test_request_error ______________________________
+[   11s] 
+[   11s] endpoint = <pyls_jsonrpc.endpoint.Endpoint object at 0x7f8e1ab39ee0>
+[   11s] consumer = <MagicMock id='140248310062672'>
+[   11s] 
+[   11s]     def test_request_error(endpoint, consumer):
+[   11s]         future = endpoint.request('methodName', {'key': 'value'})
+[   11s]         assert not future.done()
+[   11s]     
+[   11s]         consumer.assert_called_once_with({
+[   11s]             'jsonrpc': '2.0',
+[   11s]             'id': MSG_ID,
+[   11s]             'method': 'methodName',
+[   11s]             'params': {'key': 'value'}
+[   11s]         })
+[   11s]     
+[   11s]         # Send an error back from the client
+[   11s]         error = exceptions.JsonRpcInvalidRequest(data=1234)
+[   11s] >       endpoint.consume({
+[   11s]             'jsonrpc': '2.0',
+[   11s]             'id': MSG_ID,
+[   11s]             'error': error.to_dict()
+[   11s]         })
+[   11s] 
+[   11s] test/test_endpoint.py:86: 
+[   11s] _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+[   11s] pyls_jsonrpc/endpoint.py:109: in consume
+[   11s]     self._handle_response(message['id'], message.get('result'), message.get('error'))
+[   11s] pyls_jsonrpc/endpoint.py:241: in _handle_response
+[   11s]     request_future.set_result(result)
+[   11s] _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+[   11s] 
+[   11s] self = <Future at 0x7f8e1ab3fb20 state=finished raised JsonRpcInvalidRequest>
+[   11s] result = None
+[   11s] 
+[   11s]     def set_result(self, result):
+[   11s]         """Sets the return value of work associated with the future.
+[   11s]     
+[   11s]         Should only be used by Executor implementations and unit tests.
+[   11s]         """
+[   11s]         with self._condition:
+[   11s]             if self._state in {CANCELLED, CANCELLED_AND_NOTIFIED, FINISHED}:
+[   11s] >               raise InvalidStateError('{}: {!r}'.format(self._state, self))
+[   11s] E               concurrent.futures._base.InvalidStateError: FINISHED: <Future at 0x7f8e1ab3fb20 state=finished raised JsonRpcInvalidRequest>
+[   11s] 
+[   11s] /usr/lib64/python3.8/concu
+...[truncated 9819 chars]
+
+=== STEP 1 ===
+AGENT:
+To start addressing the issue, we need to replicate the problem described. Since the issue provides traceback information and mentions the `endpoint.py` file, we should start by examining the code in that file, particularly around the lines mentioned in the traceback (lines 109 and 241).
+
+Let's first locate the `endpoint.py` file within the repository to open it.
+```
+find_file "endpoint.py"
+```
+OBSERVATION:
+Found 1 matches for "endpoint.py" in /python-jsonrpc-server:
+/python-jsonrpc-server/pyls_jsonrpc/endpoint.py
+
+(Open file: n/a)
+(Current directory: /python-jsonrpc-server)
+bash-$
+
+=== STEP 2 ===
+AGENT:
+It looks like the `endpoint.py` file is located in the `/python-jsonrpc-server/pyls_jsonrpc/` directory. The traceback mentioned line 109 and line 241, so we should navigate to that area of the file to understand what's happening. Let's open the file and go to line 100 to get some context before the first mentioned line.
+
+```
+open pyls_jsonrpc/endpoint.py 100
+```
+OBSERVATION:
+[File: /python-jsonrpc-server/pyls_jsonrpc/endpoint.py (241 lines total)]
+(84 more lines above)
+85:
+86:    def _cancel_callback(self, request_id):
+87:        """Construct a cancellation callback for the given request ID."""
+88:        def callback(future):
+89:            if future.cancelled():
+90:                self.notify(CANCEL_METHOD, {'id': request_id})
+91:                future.set_exception(JsonRpcRequestCancelled())
+92:        return callback
+93:
+94:    def consume(self, message):
+95:        """Consume a JSON RPC message from the client.
+96:
+97:        Args:
+98:            message (dict): The JSON RPC message sent by the client
+99:        """
+100:        if 'jsonrpc' not in message or message['jsonrpc'] != JSONRPC_VERSION:
+101:            log.warn("Unknown message type %s", message)
+102:            return
+103:
+104:        if 'id' not in message:
+105:            log.debug("Handling notification from client %s", message)
+106:            self._handle_notification(message['method'], message.get('params'))
+107:        elif 'method' not in message:
+108:            log.debug("Handling response from client %s", message)
+109:            self._handle_response(message['id'], message.get('result'), message.get('error'))
+110:        else:
+111:            try:
+112:                log.debug("Handling request from client %s", message)
+113:                self._handle_request(message['id'], message['method'], message.get('params'))
+114:            except JsonRpcException as e:
+115:                log.exception("Failed to handle request %s", message['id'])
+116:                self._consumer({
+117:                    'jsonrpc': JSONRPC_VERSION,
+118:                    'id': message['id'],
+119:                    'error': e.to_dict()
+120:                })
+121:            except Exception:  # pylint: disable=broad-except
+122:                log.exception("Failed to handle request %s", message['id'])
+123:                self._consumer({
+124:                    'jsonrpc': JSONRPC_VERSION,
+125:                    'id': message['id'],
+126:                    'error': JsonRpcInternalError.of(sys.exc_info()).to_dict()
+127:                })
+128:
+129:    def _handle_notification(self, method, params):
+130:        """Handle a notification from the client."""
+131:        if method == CANCEL_METHOD:
+132:            self._handle_cancel_notification(params['id'])
+133:            return
+134:
+135:        try:
+136:            handler = self._dispatcher[method]
+137:        except Key
+...[truncated 2230 chars]
+
+=== STEP 3 ===
+AGENT:
+We have the `endpoint.py` file open and are looking at the relevant section around line 109 where the `_handle_response` method is called. The traceback also mentioned line 241, which is likely related to the `_handle_response` method implementation, so we should scroll down to see the implementation of `_handle_response` around that line.
+
+Let's scroll down to see more of the file, particularly around line 241.
+```
+scroll_down
+```
+OBSERVATION:
+[File: /python-jsonrpc-server/pyls_jsonrpc/endpoint.py (241 lines total)]
+(141 more lines above)
+142:            handler_result = handler(params)
+143:        except Exception:  # pylint: disable=broad-except
+144:            log.exception("Failed to handle notification %s: %s", method, params)
+145:            return
+146:
+147:        if callable(handler_result):
+148:            log.debug("Executing async notification handler %s", handler_result)
+149:            notification_future = self._executor_service.submit(handler_result)
+150:            notification_future.add_done_callback(self._notification_callback(method, params))
+151:
+152:    @staticmethod
+153:    def _notification_callback(method, params):
+154:        """Construct a notification callback for the given request ID."""
+155:        def callback(future):
+156:            try:
+157:                future.result()
+158:                log.debug("Successfully handled async notification %s %s", method, params)
+159:            except Exception:  # pylint: disable=broad-except
+160:                log.exception("Failed to handle async notification %s %s", method, params)
+161:        return callback
+162:
+163:    def _handle_cancel_notification(self, msg_id):
+164:        """Handle a cancel notification from the client."""
+165:        request_future = self._client_request_futures.pop(msg_id, None)
+166:
+167:        if not request_future:
+168:            log.warn("Received cancel notification for unknown message id %s", msg_id)
+169:            return
+170:
+171:        # Will only work if the request hasn't started executing
+172:        if request_future.cancel():
+173:            log.debug("Cancelled request with id %s", msg_id)
+174:
+175:    def _handle_request(self, msg_id, method, params):
+176:        """Handle a request from the client."""
+177:        try:
+178:            handler = self._dispatcher[method]
+179:        except KeyError:
+180:            raise JsonRpcMethodNotFound.of(method)
+181:
+182:        handler_result = handler(params)
+183:
+184:        if callable(handler_result):
+185:            log.debug("Executing async request handler %s", handler_result)
+186:            request_future = self._executor_service.submit(handler_result)
+187:            self._client_request_futures[msg_id] = request_future
+188:            request_future.add_done_callback(self._request_callback(msg_id))
+189:        elif isinstance(handler_result, futures.Future):
+190:            log.debug("Request handler is already a future %s", 
+...[truncated 2354 chars]
+
+=== STEP 4 ===
+AGENT:
+We can see the `_handle_response` method implementation around line 241. The method takes `msg_id`, `result`, and `error` as parameters and handles the response from the client. If there is an error, it sets an exception on the `request_future`. Otherwise, it sets the result on the `request_future`.
+
+The issue seems to be related to how the `_handle_response` method handles the `request_future`. The traceback mentions `concurrent.futures._base.InvalidStateError`, which indicates that the future is being accessed in an invalid state. We should ensure that the future is not being set to a result or exception if it's in a cancelled or finished state.
+
+Let's make an edit to the code to check the state of the `request_future` before setting any result or exception. We will wrap the lines where `request_future` is being set with a check to ensure it's in the correct state.
+
+```
+edit 236:241
+        if error is not None:
+            log.debug("Received error response to message %s: %s", msg_id, error)
+            if not request_future.cancelled() and not request_future.done():
+                request_future.set_exception(JsonRpcException.from_dict(error))
+        else:
+            log.debug("Received result for message %s: %s", msg_id, result)
+            if not request_future.cancelled() and not request_future.done():
+                request_future.set_result(result)
+end_of_edit
+```
+OBSERVATION:
+[File: /python-jsonrpc-server/pyls_jsonrpc/endpoint.py (243 lines total)]
+(143 more lines above)
+144:            log.exception("Failed to handle notification %s: %s", method, params)
+145:            return
+146:
+147:        if callable(handler_result):
+148:            log.debug("Executing async notification handler %s", handler_result)
+149:            notification_future = self._executor_service.submit(handler_result)
+150:            notification_future.add_done_callback(self._notification_callback(method, params))
+151:
+152:    @staticmethod
+153:    def _notification_callback(method, params):
+154:        """Construct a notification callback for the given request ID."""
+155:        def callback(future):
+156:            try:
+157:                future.result()
+158:                log.debug("Successfully handled async notification %s %s", method, params)
+159:            except Exception:  # pylint: disable=broad-except
+160:                log.exception("Failed to handle async notification %s %s", method, params)
+161:        return callback
+162:
+163:    def _handle_cancel_notification(self, msg_id):
+164:        """Handle a cancel notification from the client."""
+165:        request_future = self._client_request_futures.pop(msg_id, None)
+166:
+167:        if not request_future:
+168:            log.warn("Received cancel notification for unknown message id %s", msg_id)
+169:            return
+170:
+171:        # Will only work if the request hasn't started executing
+172:        if request_future.cancel():
+173:            log.debug("Cancelled request with id %s", msg_id)
+174:
+175:    def _handle_request(self, msg_id, method, params):
+176:        """Handle a request from the client."""
+177:        try:
+178:            handler = self._dispatcher[method]
+179:        except KeyError:
+180:            raise JsonRpcMethodNotFound.of(method)
+181:
+182:        handler_result = handler(params)
+183:
+184:        if callable(handler_result):
+185:            log.debug("Executing async request handler %s", handler_result)
+186:            request_future = self._executor_service.submit(handler_result)
+187:            self._client_request_futures[msg_id] = request_future
+188:            request_future.add_done_callback(self._request_callback(msg_id))
+189:        elif isinstance(handler_result, futures.Future):
+190:            log.debug("Request handler is already a future %s", handler_result)
+191:            self._client_request_futures[msg_id] = handler_result
+192:            handler_r
+...[truncated 2587 chars]
+
+=== STEP 5 ===
+AGENT:
+The changes to the `_handle_response` method have been applied successfully. We added checks to ensure that the `request_future` is not cancelled and not done before setting any result or exception. This should prevent the `InvalidStateError` that was being raised when the future was in a finished state.
+
+Now that the code has been updated, we should submit our changes to the code base. Let's submit the changes using the `submit` command.
+
+```
+submit
+```
+
+=== FINAL PATCH ===
+
+diff --git a/pyls_jsonrpc/endpoint.py b/pyls_jsonrpc/endpoint.py
+index e8bfb5b..8413768 100644
+--- a/pyls_jsonrpc/endpoint.py
++++ b/pyls_jsonrpc/endpoint.py
+@@ -235,7 +235,9 @@ class Endpoint(object):
+ 
+         if error is not None:
+             log.debug("Received error response to message %s: %s", msg_id, error)
+-            request_future.set_exception(JsonRpcException.from_dict(error))
+-
+-        log.debug("Received result for message %s: %s", msg_id, result)
+-        request_future.set_result(result)
++            if not request_future.cancelled() and not request_future.done():
++                request_future.set_exception(JsonRpcException.from_dict(error))
++        else:
++            log.debug("Received result for message %s: %s", msg_id, result)
++            if not request_future.cancelled() and not request_future.done():
++                request_future.set_result(result)

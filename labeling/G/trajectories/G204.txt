@@ -1,0 +1,574 @@
+G204  |  steps: 12
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+It can't parse Asian text currency like '원',  '円'.
+Korean, and Japanese uses each specific money character like '₩', '￥'.
+But that country also using their text based money character to represent currency.
+Korean uses '원', Japanese uses '円'.
+but this parser can't parse that character.
+
+Thank you.
+
+INSTRUCTIONS:
+Now, you're going to solve this issue on your own. Your terminal session has started and you're in the repository's root directory. You can use any bash commands or the special interface to help you. Edit all the files you need to and run any checks or tests that you want.
+Remember, YOU CAN ONLY ENTER ONE COMMAND AT A TIME. You should always wait for feedback after every command.
+When you're satisfied with all of the changes you've made, you can submit your changes to the code base by simply running the submit command.
+Note however that you cannot use any interactive session commands (e.g. python, vim) in this environment, but you can write scripts and run them. E.g. you can write a python script and then run it with `python <script_name>.py`.
+
+NOTE ABOUT THE EDIT COMMAND: Indentation really matters! When editing a file, make sure to insert appropriate indentation before each line!
+
+IMPORTANT TIPS:
+1. Always start by trying to replicate the bug that the issues discusses.
+   If the issue includes code for reproducing the bug, we recommend that you re-implement that in your environment, and run it to make sure you can reproduce the bug.
+   Then start trying to fix it.
+   When you think you've fixed the bug, re-run the bug reproduction script to make sure that the bug has indeed been fixed.
+
+   If the bug reproduction script does not print anything when it successfully runs, we recommend adding a print("Script completed successfully, no errors.") command at the end of the file,
+   so that you can be sure that the script indeed ran fine all the way through.
+
+2. If you run a command and it doesn't work, try running a different command. A command that did not work once will not work the second time unless you modify it!
+
+3. If you open a file and need to get to an area around a specific line that is not in the first 100 lines, say line 583, don't just use the scroll_down command multiple times. Instead, use the goto 583 command. It's much quicker.
+
+4. If the bug reproduction script requires inputting/reading a specific file, such as buggy-input.png, and y
+...[truncated 922 chars]
+
+=== STEP 1 ===
+AGENT:
+First, let's create a script to reproduce the issue. We'll create a new file called `reproduce.py` and add the code to parse the currency.
+
+```
+create reproduce.py
+```
+OBSERVATION:
+[File: /price-parser/reproduce.py (1 lines total)]
+1:
+
+(Open file: /price-parser/reproduce.py)
+(Current directory: /price-parser)
+bash-$
+
+=== STEP 2 ===
+AGENT:
+Now, let's add the code to `reproduce.py` to parse the currency using the `price_parser` library.
+
+```
+edit 1:1
+from price_parser import parse_price
+
+# Korean currency
+korean_price = "1000원"
+korean_parsed = parse_price(korean_price)
+print("Korean Parsed:", korean_parsed)
+
+# Japanese currency
+japanese_price = "1000円"
+japanese_parsed = parse_price(japanese_price)
+print("Japanese Parsed:", japanese_parsed)
+end_of_edit
+```
+OBSERVATION:
+[File: /price-parser/reproduce.py (11 lines total)]
+1:from price_parser import parse_price
+2:
+3:# Korean currency
+4:korean_price = "1000원"
+5:korean_parsed = parse_price(korean_price)
+6:print("Korean Parsed:", korean_parsed)
+7:
+8:# Japanese currency
+9:japanese_price = "1000円"
+10:japanese_parsed = parse_price(japanese_price)
+11:print("Japanese Parsed:", japanese_parsed)
+File updated. Please review the changes and make sure they are correct (correct indentation, no duplicate lines, etc). Edit the file again if necessary.
+
+(Open file: /price-parser/reproduce.py)
+(Current directory: /price-parser)
+bash-$
+
+=== STEP 3 ===
+AGENT:
+Now, let's run the `reproduce.py` script to see if it can parse the Asian currency correctly.
+
+```
+python reproduce.py
+```
+OBSERVATION:
+Korean Parsed: Price(amount=Decimal('1000'), currency=None)
+Japanese Parsed: Price(amount=Decimal('1000'), currency=None)
+
+(Open file: /price-parser/reproduce.py)
+(Current directory: /price-parser)
+bash-$
+
+=== STEP 4 ===
+AGENT:
+The output shows that the currency is not being parsed correctly. Let's locate the file where the `parse_price` function is defined to understand how it works and where the issue might be. 
+
+```
+search_dir parse_price
+```
+OBSERVATION:
+Found 11 matches for "parse_price" in /price-parser:
+/price-parser/README.rst (3 matches)
+/price-parser/price_parser.egg-info/PKG-INFO (3 matches)
+/price-parser/price_parser/__init__.py (1 matches)
+/price-parser/price_parser/parser.py (1 matches)
+/price-parser/reproduce.py (3 matches)
+End of matches for "parse_price" in /price-parser
+
+(Open file: /price-parser/reproduce.py)
+(Current directory: /price-parser)
+bash-$
+
+=== STEP 5 ===
+AGENT:
+It looks like the `parse_price` function is defined in the `price_parser/parser.py` file. Let's open that file to examine the function and understand where the currency parsing might be going wrong.
+
+```
+open price_parser/parser.py
+```
+OBSERVATION:
+[File: /price-parser/price_parser/parser.py (299 lines total)]
+1:# -*- coding: utf-8 -*-
+2:import re
+3:import string
+4:from typing import Callable, Optional, Pattern, List, Tuple
+5:from decimal import Decimal, InvalidOperation
+6:
+7:import attr
+8:from ._currencies import (CURRENCY_CODES, CURRENCY_NATIONAL_SYMBOLS,
+9:                          CURRENCY_SYMBOLS)
+10:
+11:
+12:@attr.s(auto_attribs=True)
+13:class Price:
+14:    amount: Optional[Decimal]   # price numeric value, as Decimal
+15:    currency: Optional[str]     # currency symbol (as appeared in text)
+16:
+17:    # price value, as a raw string
+18:    amount_text: Optional[str] = attr.ib(repr=False)
+19:
+20:    @property
+21:    def amount_float(self) -> Optional[float]:
+22:        """ price numeric value, as float """
+23:        if self.amount is not None:
+24:            return float(self.amount)
+25:
+26:    @classmethod
+27:    def fromstring(cls, price: Optional[str],
+28:                   currency_hint: Optional[str] = None,
+29:                   decimal_separator: Optional[str] = None) -> 'Price':
+30:        """
+31:        Given price and currency text extracted from HTML elements, return
+32:        ``Price`` instance, which provides a clean currency symbol and
+33:        price amount as a Decimal number.
+34:
+35:        ``currency_hint`` is optional; you can pass value of some element
+36:        which may contain currency, as a hint. If currency is present in
+37:        ``price`` string, it could be **preferred** over a value extracted
+38:        from ``currency_hint`` string.
+39:        """
+40:        amount_text = extract_price_text(price) if price is not None else None
+41:        amount_num = (
+42:            parse_number(amount_text, decimal_separator)
+43:            if amount_text is not None else None
+44:        )
+45:        currency = extract_currency_symbol(price, currency_hint)
+46:        if currency is not None:
+47:            currency = currency.strip()
+48:        return Price(
+49:            amount=amount_num,
+50:            currency=currency,
+51:            amount_text=amount_text,
+52:        )
+53:
+54:
+55:parse_price = Price.fromstring
+56:
+57:
+58:def or_regex(symbols: List[str]) -> Pattern:
+59:    """ Return a regex which matches any of ``symbols`` """
+60:    return re.compile('|'.join(re.escape(s) for s in symbols))
+61:
+62:
+63:# If one of these symbols is found either in price or in currency,
+64:# it is considered currency symbol, and returned as a currency, regardless
+65:# of its position in
+...[truncated 1676 chars]
+
+=== STEP 6 ===
+AGENT:
+We are now looking at the `parser.py` file where the `parse_price` function is defined. The issue suggests that the parser can't handle Asian text currency like '원' and '円'. 
+
+To address this, we need to modify the regular expressions or rules that handle currency symbol recognition to include these text currencies. The relevant section for currency symbol recognition might be in the `extract_currency_symbol` function. Let's search for this function in the file to see where it's defined.
+
+```
+search_file extract_currency_symbol
+```
+OBSERVATION:
+Found 2 matches for "extract_currency_symbol" in /price-parser/price_parser/parser.py:
+Line 45:        currency = extract_currency_symbol(price, currency_hint)
+Line 132:def extract_currency_symbol(price: Optional[str],
+End of matches for "extract_currency_symbol" in /price-parser/price_parser/parser.py
+
+(Open file: /price-parser/price_parser/parser.py)
+(Current directory: /price-parser)
+bash-$
+
+=== STEP 7 ===
+AGENT:
+The `extract_currency_symbol` function is defined at line 132 in the `parser.py` file. Let's navigate to that line to examine the function and understand how it currently handles currency symbol extraction.
+
+```
+goto 132
+```
+OBSERVATION:
+[File: /price-parser/price_parser/parser.py (299 lines total)]
+(116 more lines above)
+117:        # even if they appear in text, currency is likely to be rouble
+118:        ['р', 'Р']
+119:    )
+120:    - set(SAFE_CURRENCY_SYMBOLS)   # already handled
+121:    - {'-', 'XXX'}                 # placeholder values
+122:    - set(string.ascii_uppercase)  # very unreliable on their own
+123:)
+124:OTHER_CURRENCY_SYMBOLS = sorted(OTHER_CURRENCY_SYMBOLS_SET,
+125:                                key=len, reverse=True)
+126:
+127:_search_dollar_code = _DOLLAR_REGEX.search
+128:_search_safe_currency = or_regex(SAFE_CURRENCY_SYMBOLS).search
+129:_search_unsafe_currency = or_regex(OTHER_CURRENCY_SYMBOLS).search
+130:
+131:
+132:def extract_currency_symbol(price: Optional[str],
+133:                            currency_hint: Optional[str]) -> Optional[str]:
+134:    """
+135:    Guess currency symbol from extracted price and currency strings.
+136:    Return an empty string if symbol is not found.
+137:    """
+138:    methods: List[Tuple[Callable, Optional[str]]] = [
+139:        (_search_safe_currency, price),
+140:        (_search_safe_currency, currency_hint),
+141:        (_search_unsafe_currency, price),
+142:        (_search_unsafe_currency, currency_hint),
+143:    ]
+144:
+145:    if currency_hint and '$' in currency_hint:
+146:        methods.insert(0, (_search_dollar_code, currency_hint))
+147:
+148:    if price and '$' in price:
+149:        methods.insert(0, (_search_dollar_code, price))
+150:
+151:    for meth, attr in methods:
+152:        m = meth(attr) if attr else None
+153:        if m:
+154:            return m.group(0)
+155:
+156:    return None
+157:
+158:
+159:def extract_price_text(price: str) -> Optional[str]:
+160:    """
+161:    Extract text of a price from a string which contains price and
+162:    maybe some other text. If multiple price-looking substrings are present,
+163:    the first is returned (FIXME: it is better to return a number
+164:    which is near a currency symbol).
+165:
+166:    >>> extract_price_text("price: $12.99")
+167:    '12.99'
+168:    >>> extract_price_text("Free")
+169:    '0'
+170:    >>> extract_price_text("Foo")
+171:    >>> extract_price_text("1,235 USD")
+172:    '1,235'
+173:
+174:    In addition to numbers, it has a limited support for a case where
+175:    currency symbol (currently only euro) is a decimal separator:
+176:
+177:    >>> extract_price_text("99 €, 79 €")
+178:    '99'
+179:    >>> extract_price_text("99 € 79 €")
+180:    '99'
+181:    >>> extract_price
+...[truncated 1463 chars]
+
+=== STEP 8 ===
+AGENT:
+The `extract_currency_symbol` function uses regular expressions to search for safe and unsafe currency symbols in the price and currency hint strings. To handle Asian text currencies, we need to add '원' and '円' to the list of safe currency symbols.
+
+Let's edit the `SAFE_CURRENCY_SYMBOLS` list to include these new symbols.
+
+```
+edit 66:66
+SAFE_CURRENCY_SYMBOLS = [
+    # Variants of $, etc. They need to be before $.
+    'Bds$', 'CUC$', 'MOP$',
+    'AR$', 'AU$', 'BN$', 'BZ$', 'CA$', 'CL$', 'CO$', 'CV$', 'HK$', 'MX$',
+    'NT$', 'NZ$', 'TT$', 'RD$', 'WS$', 'US$',
+    '$U', 'C$', 'J$', 'N$', 'R$', 'S$', 'T$', 'Z$', 'A$',
+    'SY£', 'LB£', 'CN¥', 'GH₵',
+
+    # unique currency symbols
+    '$', '€', '£', 'zł', 'Zł', 'Kč', '₽', '¥', '￥',
+    '฿', 'դր.', 'դր', '₦', '₴', '₱', '৳', '₭', '₪',  '﷼', '៛', '₩', '₫', '₡',
+
+    # Asian text currencies
+    '원', '円',
+
+    'টকা', 'ƒ', '₲', '؋', '₮', 'नेरू', '₨',
+    '₶', '₾', '֏', 'ރ', '৲', '૱', '௹', '₠', '₢', '₣', '₤', '₧', '₯',
+    '₰', '₳', '₷', '₸', '₹', '₺', '₼', '₾', '₿', 'ℳ',
+    'ر.ق.\u200f', 'د.ك.\u200f', 'د.ع.\u200f', 'ر.ع.\u200f', 'ر.ي.\u200f',
+    'ر.س.\u200f', 'د.ج.\u200f', 'د.م.\u200f', 'د.إ.\u200f', 'د.ت.\u200f',
+    'د.ل.\u200f', 'ل.س.\u200f', 'د.ب.\u200f', 'د.أ.\u200f', 'ج.م.\u200f',
+    'ل.ل.\u200f',
+    ' تومان', 'تومان',
+    
+    # other common symbols, which we consider unambiguous
+    'EUR', 'euro', 'eur', 'CHF', 'DKK', 'Rp', 'lei',
+    'руб.', 'руб',  'грн.', 'грн', 'дин.', 'Dinara', 'динар', 'лв.', 'лв',
+    'р.', 'тңг', 'тңг.', 'ман.',
+]
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- E999 IndentationError: unexpected indent
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /price-parser/price_parser/parser.py (327 lines total)]
+(59 more lines above)
+60:    return re.compile('|'.join(re.escape(s) for s in symbols))
+61:
+62:
+63:# If one of these symbols is found either in price or in currency,
+64:# it is considered currency symbol, and returned as a currency, regardless
+65:# of its position in text.
+66:SAFE_CURRENCY_SYMBOLS = [
+67:    # Variants of $, etc. They need to be before $.
+68:    'Bds$', 'CUC$', 'MOP$',
+69:    'AR$', 'AU$', 'BN$', 'BZ$', 'CA$', 'CL$', 'CO$', 'CV$', 'HK$', 'MX$',
+70:    'NT$', 'NZ$', 'TT$', 'RD$', 'WS$', 'US$',
+71:    '$U', 'C$', 'J$', 'N$', 'R$', 'S$', 'T$', 'Z$', 'A$',
+72:    'SY£', 'LB£', 'CN¥', 'GH₵',
+73:
+74:    # unique currency symbols
+75:    '$', '€', '£', 'zł', 'Zł', 'Kč', '₽', '¥', '￥',
+76:    '฿', 'դր.', 'դր', '₦', '₴', '₱', '৳', '₭', '₪',  '﷼', '៛', '₩', '₫', '₡',
+77:
+78:    # Asian text currencies
+79:    '원', '円',
+80:
+81:    'টকা', 'ƒ', '₲', '؋', '₮', 'नेरू', '₨',
+82:    '₶', '₾', '֏', 'ރ', '৲', '૱', '௹', '₠', '₢', '₣', '₤', '₧', '₯',
+83:    '₰', '₳', '₷', '₸', '₹', '₺', '₼', '₾', '₿', 'ℳ',
+84:    'ر.ق.\u200f', 'د.ك.\u200f', 'د.ع.\u200f', 'ر.ع.\u200f', 'ر.ي.\u200f',
+85:    'ر.س.\u200f', 'د.ج.\u200f', 'د.م.\u200f', 'د.إ.\u200f', 'د.ت.\u200f',
+86:    'د.ل.\u200f', 'ل.س.\u200f', 'د.ب.\u200f', 'د.أ.\u200f', 'ج.م.\u200f',
+87:    'ل.ل.\u200f',
+88:    ' تومان', 'تومان',
+89:    
+90:    # other common symbols, which we consider unambiguous
+91:    'EUR', 'euro', 'eur', 'CHF', 'DKK', 'Rp', 'lei',
+92:    'руб.', 'руб',  'грн.', 'грн', 'дин.', 'Dinara', 'динар', 'лв.', 'лв',
+93:    'р.', 'тңг', 'тңг.', 'ман.',
+94:]
+95:    # Variants of $, etc. They need to be before $.
+96:    'Bds$', 'CUC$', 'MOP$',
+97:    'AR$', 'AU$', 'BN$', 'BZ$', 'CA$', 'CL$', 'CO$', 'CV$', 'HK$', 'MX$',
+98:    'NT$', 'NZ$', 'TT$', 'RD$', 'WS$', 'US$',
+(229 more lines below)
+-------------------------------------------------
+
+This is the original code before your edit
+-------------------------------------------------
+[File: /price-parser/price_parser/parser.py (299 lines total)]
+(60 more lines above)
+61:
+62:
+63:# If one of these symbols is found either in price or in currency,
+64:# it is considered currency symbol, and returned as a currency, regardl
+...[truncated 768 chars]
+
+=== STEP 9 ===
+AGENT:
+It looks like there was an indentation error in my previous edit command. Let's correct the indentation and try editing the file again.
+
+```
+edit 66:94
+SAFE_CURRENCY_SYMBOLS = [
+    # Variants of $, etc. They need to be before $.
+    'Bds$', 'CUC$', 'MOP$',
+    'AR$', 'AU$', 'BN$', 'BZ$', 'CA$', 'CL$', 'CO$', 'CV$', 'HK$', 'MX$',
+    'NT$', 'NZ$', 'TT$', 'RD$', 'WS$', 'US$',
+    '$U', 'C$', 'J$', 'N$', 'R$', 'S$', 'T$', 'Z$', 'A$',
+    'SY£', 'LB£', 'CN¥', 'GH₵',
+
+    # unique currency symbols
+    '$', '€', '£', 'zł', 'Zł', 'Kč', '₽', '¥', '￥',
+    '฿', 'դր.', 'դր', '₦', '₴', '₱', '৳', '₭', '₪',  '﷼', '៛', '₩', '₫', '₡',
+
+    # Asian text currencies
+    '원', '円',
+
+    'টকা', 'ƒ', '₲', '؋', '₮', 'नेरू', '₨',
+    '₶', '₾', '֏', 'ރ', '৲', '૱', '௹', '₠', '₢', '₣', '₤', '₧', '₯',
+    '₰', '₳', '₷', '₸', '₹', '₺', '₼', '₾', '₿', 'ℳ',
+    'ر.ق.\u200f', 'د.ك.\u200f', 'د.ع.\u200f', 'ر.ع.\u200f', 'ر.ي.\u200f',
+    'ر.س.\u200f', 'د.ج.\u200f', 'د.م.\u200f', 'د.إ.\u200f', 'د.ت.\u200f',
+    'د.ل.\u200f', 'ل.س.\u200f', 'د.ب.\u200f', 'د.أ.\u200f', 'ج.م.\u200f',
+    'ل.ل.\u200f',
+    ' تومان', 'تومان',
+
+    # other common symbols, which we consider unambiguous
+    'EUR', 'euro', 'eur', 'CHF', 'DKK', 'Rp', 'lei',
+    'руб.', 'руб',  'грн.', 'грн', 'дин.', 'Dinara', 'динар', 'лв.', 'лв',
+    'р.', 'тңг', 'тңг.', 'ман.',
+]
+end_of_edit
+```
+OBSERVATION:
+[File: /price-parser/price_parser/parser.py (299 lines total)]
+(15 more lines above)
+16:
+17:    # price value, as a raw string
+18:    amount_text: Optional[str] = attr.ib(repr=False)
+19:
+20:    @property
+21:    def amount_float(self) -> Optional[float]:
+22:        """ price numeric value, as float """
+23:        if self.amount is not None:
+24:            return float(self.amount)
+25:
+26:    @classmethod
+27:    def fromstring(cls, price: Optional[str],
+28:                   currency_hint: Optional[str] = None,
+29:                   decimal_separator: Optional[str] = None) -> 'Price':
+30:        """
+31:        Given price and currency text extracted from HTML elements, return
+32:        ``Price`` instance, which provides a clean currency symbol and
+33:        price amount as a Decimal number.
+34:
+35:        ``currency_hint`` is optional; you can pass value of some element
+36:        which may contain currency, as a hint. If currency is present in
+37:        ``price`` string, it could be **preferred** over a value extracted
+38:        from ``currency_hint`` string.
+39:        """
+40:        amount_text = extract_price_text(price) if price is not None else None
+41:        amount_num = (
+42:            parse_number(amount_text, decimal_separator)
+43:            if amount_text is not None else None
+44:        )
+45:        currency = extract_currency_symbol(price, currency_hint)
+46:        if currency is not None:
+47:            currency = currency.strip()
+48:        return Price(
+49:            amount=amount_num,
+50:            currency=currency,
+51:            amount_text=amount_text,
+52:        )
+53:
+54:
+55:parse_price = Price.fromstring
+56:
+57:
+58:def or_regex(symbols: List[str]) -> Pattern:
+59:    """ Return a regex which matches any of ``symbols`` """
+60:    return re.compile('|'.join(re.escape(s) for s in symbols))
+61:
+62:
+63:# If one of these symbols is found either in price or in currency,
+64:# it is considered currency symbol, and returned as a currency, regardless
+65:# of its position in text.
+66:SAFE_CURRENCY_SYMBOLS = [
+67:    # Variants of $, etc. They need to be before $.
+68:    'Bds$', 'CUC$', 'MOP$',
+69:    'AR$', 'AU$', 'BN$', 'BZ$', 'CA$', 'CL$', 'CO$', 'CV$', 'HK$', 'MX$',
+70:    'NT$', 'NZ$', 'TT$', 'RD$', 'WS$', 'US$',
+71:    '$U', 'C$', 'J$', 'N$', 'R$', 'S$', 'T$', 'Z$', 'A$',
+72:    'SY£', 'LB£', 'CN¥', 'GH₵',
+73:
+74:    # unique currency symbols
+75:    '$', '€', '£', 'zł', 'Zł', 'Kč', '₽', '¥', '￥',
+76:    '฿', 'դր.', 'դր', '₦', '₴', '₱'
+...[truncated 1741 chars]
+
+=== STEP 10 ===
+AGENT:
+The `SAFE_CURRENCY_SYMBOLS` list has been updated to include the Asian text currencies '원' and '円'. Now, let's run the `reproduce.py` script again to verify that the changes have fixed the issue.
+
+```
+python reproduce.py
+```
+OBSERVATION:
+Korean Parsed: Price(amount=Decimal('1000'), currency='원')
+Japanese Parsed: Price(amount=Decimal('1000'), currency='円')
+
+(Open file: /price-parser/price_parser/parser.py)
+(Current directory: /price-parser)
+bash-$
+
+=== STEP 11 ===
+AGENT:
+The output now correctly includes the currency symbols for Korean and Japanese prices, indicating that the issue has been resolved. Let's remove the reproduce.py file since it is no longer needed.
+
+```
+rm reproduce.py
+```
+OBSERVATION:
+Your command ran successfully and did not produce any output.
+(Open file: /price-parser/price_parser/parser.py)
+(Current directory: /price-parser)
+bash-$
+
+=== STEP 12 ===
+AGENT:
+Now that we have fixed the issue and confirmed the fix, we should submit our changes to the code base. Let's submit the changes using the `submit` command.
+
+```
+submit
+```
+
+=== FINAL PATCH ===
+
+diff --git a/price_parser/parser.py b/price_parser/parser.py
+index 364ab2c..88982f8 100644
+--- a/price_parser/parser.py
++++ b/price_parser/parser.py
+@@ -74,6 +74,10 @@ SAFE_CURRENCY_SYMBOLS = [
+     # unique currency symbols
+     '$', '€', '£', 'zł', 'Zł', 'Kč', '₽', '¥', '￥',
+     '฿', 'դր.', 'դր', '₦', '₴', '₱', '৳', '₭', '₪',  '﷼', '៛', '₩', '₫', '₡',
++
++    # Asian text currencies
++    '원', '円',
++
+     'টকা', 'ƒ', '₲', '؋', '₮', 'नेरू', '₨',
+     '₶', '₾', '֏', 'ރ', '৲', '૱', '௹', '₠', '₢', '₣', '₤', '₧', '₯',
+     '₰', '₳', '₷', '₸', '₹', '₺', '₼', '₾', '₿', 'ℳ',
+@@ -81,7 +85,6 @@ SAFE_CURRENCY_SYMBOLS = [
+     'ر.س.\u200f', 'د.ج.\u200f', 'د.م.\u200f', 'د.إ.\u200f', 'د.ت.\u200f',
+     'د.ل.\u200f', 'ل.س.\u200f', 'د.ب.\u200f', 'د.أ.\u200f', 'ج.م.\u200f',
+     'ل.ل.\u200f',
+-
+     ' تومان', 'تومان',
+ 
+     # other common symbols, which we consider unambiguous
+@@ -89,9 +92,6 @@ SAFE_CURRENCY_SYMBOLS = [
+     'руб.', 'руб',  'грн.', 'грн', 'дин.', 'Dinara', 'динар', 'лв.', 'лв',
+     'р.', 'тңг', 'тңг.', 'ман.',
+ ]
+-
+-# "D" in some abbreviations means "dollar", and so currency
+-# can be written as SGD$123 or NZD $123. Currency code should take priority
+ # over $ symbol in this case.
+ DOLLAR_CODES = [k for k in CURRENCY_CODES if k.endswith('D')]
+ _DOLLAR_REGEX = re.compile(

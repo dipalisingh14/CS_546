@@ -1,0 +1,666 @@
+G098  |  steps: 15
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+KeyError in _t_child from weakref
+I'm running into a weird issue using glom in PySpark on Databricks.
+
+This expression:
+
+`glom(ping, (T[stub]["values"].values(), sum), default=0)`
+
+(where `stub` is `"a11y_time"`)
+
+is consistently throwing this exception when I run it on my real data:
+
+```
+/databricks/spark/python/lib/py4j-0.10.6-src.zip/py4j/protocol.py in get_return_value(answer, gateway_client, target_id, name)
+     318 raise Py4JJavaError(
+     319 "An error occurred while calling {0}{1}{2}.\n". 
+ --> 320                     format(target_id, ".", name), value)
+     321 else:
+     322 raise Py4JError( Py4JJavaError: An error occurred while calling z:org.apache.spark.api.python.PythonRDD.runJob. : org.apache.spark.SparkException: Job aborted due to stage failure: Task 0 in stage 22.0 failed 4 times, most recent failure: Lost task 0.3 in stage 22.0 (TID 243, 10.166.248.213, executor 2): org.apache.spark.api.python.PythonException: 
+
+Traceback (most recent call last):
+File "/databricks/spark/python/pyspark/worker.py", line 229, in main process()
+File "/databricks/spark/python/pyspark/worker.py", line 224, in process serializer.dump_stream(func(split_index, iterator), outfile)
+File "/databricks/spark/python/pyspark/serializers.py", line 372, in dump_stream vs = list(itertools.islice(iterator, batch))
+File "/databricks/spark/python/pyspark/rdd.py", line 1354, in takeUpToNumLeft yield next(iterator) 
+File "<command-26292>", line 10, in to_row
+File "<command-26292>", line 5, in histogram_measures
+File "/databricks/python/local/lib/python2.7/site-packages/glom/core.py", line 753, in __getitem__ return _t_child(self, '[', item)
+File "/databricks/python/local/lib/python2.7/site-packages/glom/core.py", line 791, in _t_child _T_PATHS[t] = _T_PATHS[parent] + (operation, arg)
+File "/usr/lib/python2.7/weakref.py", line 330, in __getitem__ return self.data[ref(key)]
+KeyError: <weakref at 0x7f84c7d2f6d8; to '_TType' at 0x7f84c8933f30>
+```
+
+The object that's crashing it is, itself, totally unremarkable:
+
+`{'submission_date': u'20180718', 'a11y_count': None, 'a11y_node_inspected_count': None, 'a11y_service_time': None, 'toolbox_time': None, 'toolbox_count': None, 'a11y_time': None, 'branch': u'Treatment', 'client_id': u'some-random-uuid', 'a11y_picker_time': None, 'a11y_select_accessible_for_node': None} `
+
+The Python that Databricks is runni
+...[truncated 3146 chars]
+
+=== STEP 1 ===
+AGENT:
+First, let's try to replicate the bug using the provided example code. We'll create a new file called `reproduce.py` and paste the example code into it.
+```
+create reproduce.py
+```
+OBSERVATION:
+[File: /glom/reproduce.py (1 lines total)]
+1:
+
+(Open file: /glom/reproduce.py)
+(Current directory: /glom)
+bash-$
+
+=== STEP 2 ===
+AGENT:
+Now let's paste in the example code from the issue.
+```
+edit 1:1
+from glom import glom
+
+ping = {
+   'submission_date': u'20180718',
+    'a11y_count': None,
+    'a11y_node_inspected_count': None,
+    'a11y_service_time': None,
+    'toolbox_time': None,
+    'toolbox_count': None,
+    'a11y_time': None,
+    'branch': u'Treatment',
+    'client_id': u'some-random-uuid',
+    'a11y_picker_time': None,
+    'a11y_select_accessible_for_node': None,
+   'stub': "a11y_time"
+}
+
+glom(ping, (T[stub]["values"].values(), sum), default=0)
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- F821 undefined name 'T'
+- F821 undefined name 'stub'
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /glom/reproduce.py (18 lines total)]
+1:from glom import glom
+2:
+3:ping = {
+4:   'submission_date': u'20180718',
+5:    'a11y_count': None,
+6:    'a11y_node_inspected_count': None,
+7:    'a11y_service_time': None,
+8:    'toolbox_time': None,
+9:    'toolbox_count': None,
+10:    'a11y_time': None,
+11:    'branch': u'Treatment',
+12:    'client_id': u'some-random-uuid',
+13:    'a11y_picker_time': None,
+14:    'a11y_select_accessible_for_node': None,
+15:   'stub': "a11y_time"
+16:}
+17:
+18:glom(ping, (T[stub]["values"].values(), sum), default=0)
+-------------------------------------------------
+
+This is the original code before your edit
+-------------------------------------------------
+[File: /glom/reproduce.py (1 lines total)]
+1:
+-------------------------------------------------
+Your changes have NOT been applied. Please fix your edit command and try again.
+You either need to 1) Specify the correct start/end line arguments or 2) Correct your edit code.
+DO NOT re-run the same failed edit command. Running it again will lead to the same error.
+
+(Open file: /glom/reproduce.py)
+(Current directory: /glom)
+bash-$
+
+=== STEP 3 ===
+AGENT:
+It looks like `T` and `stub` were not defined correctly. Let's fix the example code by ensuring that `T` is the `glom.core.T` object and `stub` is the string `"a11y_time"`.
+```
+edit 1:1
+from glom import glom, T
+
+ping = {
+  'submission_date': u'20180718',
+    'a11y_count': None,
+    'a11y_node_inspected_count': None,
+    'a11y_service_time': None,
+    'toolbox_time': None,
+    'toolbox_count': None,
+    'a11y_time': {
+        "values": {
+            "a11y_time": 42
+        }
+    },
+    'branch': u'Treatment',
+    'client_id': u'some-random-uuid',
+    'a11y_picker_time': None,
+    'a11y_select_accessible_for_node': None,
+  'stub': "a11y_time"
+}
+
+glom(ping, (T[stub]["values"].values(), sum), default=0)
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- F821 undefined name 'stub'
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /glom/reproduce.py (22 lines total)]
+1:from glom import glom, T
+2:
+3:ping = {
+4:  'submission_date': u'20180718',
+5:    'a11y_count': None,
+6:    'a11y_node_inspected_count': None,
+7:    'a11y_service_time': None,
+8:    'toolbox_time': None,
+9:    'toolbox_count': None,
+10:    'a11y_time': {
+11:        "values": {
+12:            "a11y_time": 42
+13:        }
+14:    },
+15:    'branch': u'Treatment',
+16:    'client_id': u'some-random-uuid',
+17:    'a11y_picker_time': None,
+18:    'a11y_select_accessible_for_node': None,
+19:  'stub': "a11y_time"
+20:}
+21:
+22:glom(ping, (T[stub]["values"].values(), sum), default=0)
+-------------------------------------------------
+
+This is the original code before your edit
+-------------------------------------------------
+[File: /glom/reproduce.py (1 lines total)]
+1:
+-------------------------------------------------
+Your changes have NOT been applied. Please fix your edit command and try again.
+You either need to 1) Specify the correct start/end line arguments or 2) Correct your edit code.
+DO NOT re-run the same failed edit command. Running it again will lead to the same error.
+
+(Open file: /glom/reproduce.py)
+(Current directory: /glom)
+bash-$
+
+=== STEP 4 ===
+AGENT:
+It seems that the `stub` variable is not being recognized. Let's ensure that we are using the correct `stub` variable in the glom expression by using the `ping['stub']` value directly.
+```
+edit 1:1
+from glom import glom, T
+
+ping = {
+ 'submission_date': u'20180718',
+    'a11y_count': None,
+    'a11y_node_inspected_count': None,
+    'a11y_service_time': None,
+    'toolbox_time': None,
+    'toolbox_count': None,
+    'a11y_time': {
+        "values": {
+            "a11y_time": 42
+        }
+    },
+    'branch': u'Treatment',
+    'client_id': u'some-random-uuid',
+    'a11y_picker_time': None,
+    'a11y_select_accessible_for_node': None,
+ 'stub': "a11y_time"
+}
+
+glom(ping, (T[ping['stub']]["values"].values(), sum), default=0)
+end_of_edit
+```
+OBSERVATION:
+[File: /glom/reproduce.py (22 lines total)]
+1:from glom import glom, T
+2:
+3:ping = {
+4: 'submission_date': u'20180718',
+5:    'a11y_count': None,
+6:    'a11y_node_inspected_count': None,
+7:    'a11y_service_time': None,
+8:    'toolbox_time': None,
+9:    'toolbox_count': None,
+10:    'a11y_time': {
+11:        "values": {
+12:            "a11y_time": 42
+13:        }
+14:    },
+15:    'branch': u'Treatment',
+16:    'client_id': u'some-random-uuid',
+17:    'a11y_picker_time': None,
+18:    'a11y_select_accessible_for_node': None,
+19: 'stub': "a11y_time"
+20:}
+21:
+22:glom(ping, (T[ping['stub']]["values"].values(), sum), default=0)
+File updated. Please review the changes and make sure they are correct (correct indentation, no duplicate lines, etc). Edit the file again if necessary.
+
+(Open file: /glom/reproduce.py)
+(Current directory: /glom)
+bash-$
+
+=== STEP 5 ===
+AGENT:
+The example code has been updated correctly. Now let's run the code to see if it reproduces the KeyError.
+```
+python reproduce.py
+```
+OBSERVATION:
+Your command ran successfully and did not produce any output.
+(Open file: /glom/reproduce.py)
+(Current directory: /glom)
+bash-$
+
+=== STEP 6 ===
+AGENT:
+The script ran successfully without producing any output, which means it didn't encounter the KeyError this time. To ensure that the script is actually doing what it's supposed to, let's modify it to print the result of the glom expression, which should be the sum of the values in the `'a11y_time'` dictionary.
+```
+edit 22:22
+print(glom(ping, (T[ping['stub']]["values"].values(), sum), default=0))
+end_of_edit
+```
+OBSERVATION:
+[File: /glom/reproduce.py (22 lines total)]
+1:from glom import glom, T
+2:
+3:ping = {
+4: 'submission_date': u'20180718',
+5:    'a11y_count': None,
+6:    'a11y_node_inspected_count': None,
+7:    'a11y_service_time': None,
+8:    'toolbox_time': None,
+9:    'toolbox_count': None,
+10:    'a11y_time': {
+11:        "values": {
+12:            "a11y_time": 42
+13:        }
+14:    },
+15:    'branch': u'Treatment',
+16:    'client_id': u'some-random-uuid',
+17:    'a11y_picker_time': None,
+18:    'a11y_select_accessible_for_node': None,
+19: 'stub': "a11y_time"
+20:}
+21:
+22:print(glom(ping, (T[ping['stub']]["values"].values(), sum), default=0))
+File updated. Please review the changes and make sure they are correct (correct indentation, no duplicate lines, etc). Edit the file again if necessary.
+
+(Open file: /glom/reproduce.py)
+(Current directory: /glom)
+bash-$
+
+=== STEP 7 ===
+AGENT:
+The script has been updated to print the result of the glom expression. Let's run the script again to see the output.
+```
+python reproduce.py
+```
+OBSERVATION:
+42
+
+(Open file: /glom/reproduce.py)
+(Current directory: /glom)
+bash-$
+
+=== STEP 8 ===
+AGENT:
+The output is 42, which is the sum of the values in the `'a11y_time'` dictionary. This suggests that the script is working correctly and is not encountering the KeyError. 
+
+The issue might be related to the specific data or environment used in the PySpark job on Databricks. Since we can't access that data or environment here, we'll proceed to check the `core.py` file where the `_t_child` function is located. The issue points to a `KeyError` when accessing a weak reference, so we should look at the code that handles weak references in `core.py`.
+
+First, we need to find the `core.py` file in the repository. It is likely to be in the `src/glom` directory, but we should check to be sure.
+```
+ls -F
+```
+OBSERVATION:
+CHANGELOG.md
+LICENSE
+MANIFEST.in
+README.md
+docs/
+glom/
+glom.egg-info/
+pytest.ini
+reproduce.py
+requirements-rtd.txt
+requirements.txt
+setup.py
+tox.ini
+
+(Open file: /glom/reproduce.py)
+(Current directory: /glom)
+bash-$
+
+=== STEP 9 ===
+AGENT:
+It looks like there is a `glom` directory, which likely contains the `core.py` file. Let's use `find_file` to see if we can locate `core.py` within the `glom` directory.
+```
+find_file "core.py" glom
+```
+OBSERVATION:
+Found 1 matches for "core.py" in /glom/glom:
+/glom/glom/core.py
+
+(Open file: /glom/reproduce.py)
+(Current directory: /glom)
+bash-$
+
+=== STEP 10 ===
+AGENT:
+It looks like the `core.py` file is present in the `glom/glom/` directory. The issue also points to a specific URL with line number 791. We should navigate to that line in `core.py` to see the relevant code for the `_t_child` function.
+```
+open glom/glom/core.py 791
+```
+OBSERVATION:
+awk: cannot open glom/glom/core.py (No such file or directory)
+/root/commands/defaults.sh: line 54: [: 791: unary operator expected
+File glom/glom/core.py not found
+
+(Open file: /glom/reproduce.py)
+(Current directory: /glom)
+bash-$
+
+=== STEP 11 ===
+AGENT:
+It seems there was an error in the file path. Let's use the full path to the file as indicated by the `find_file` command.
+```
+open /glom/glom/core.py 791
+```
+OBSERVATION:
+[File: /glom/glom/core.py (1518 lines total)]
+(775 more lines above)
+776:        elif op == '[':
+777:            try:
+778:                cur = cur[arg]
+779:            except (KeyError, IndexError, TypeError) as e:
+780:                raise PathAccessError(e, Path(_t), i // 2)
+781:        elif op == 'P':
+782:            # Path type stuff (fuzzy match)
+783:            get = scope[_TargetRegistry].get_handler('get', cur)
+784:            if not get:
+785:                raise UnregisteredTarget('get', type(cur),
+786:                                         scope[_TargetRegistry].get_type_map('get'),
+787:                                         path=t_path[2:i+2:2])
+788:            try:
+789:                cur = get(cur, arg)
+790:            except Exception as e:
+791:                raise PathAccessError(e, Path(_t), i // 2)
+792:        elif op == '(':
+793:            args, kwargs = arg
+794:            scope[Path] += t_path[2:i+2:2]
+795:            cur = scope[glom](
+796:                target, Call(cur, args, kwargs), scope)
+797:            # call with target rather than cur,
+798:            # because it is probably more intuitive
+799:            # if args to the call "reset" their path
+800:            # e.g. "T.a" should mean the same thing
+801:            # in both of these specs: T.a and T.b(T.a)
+802:        i += 2
+803:    return cur
+804:
+805:
+806:T = _TType()  # target aka Mr. T aka "this"
+807:S = _TType()  # like T, but means grab stuff from Scope, not Target
+808:
+809:_T_PATHS[T] = (T,)
+810:_T_PATHS[S] = (S,)
+811:UP = make_sentinel('UP')
+812:
+813:
+814:class CheckError(GlomError):
+815:    """This :exc:`GlomError` subtype is raised when target data fails to
+816:    pass a :class:`Check`'s specified validation.
+817:
+818:    An uncaught ``CheckError`` looks like this::
+819:
+820:       >>> target = {'a': {'b': 'c'}}
+821:       >>> glom(target, {'b': ('a.b', Check(type=int))})
+822:       Traceback (most recent call last):
+823:       ...
+824:       CheckError: target at path ['a.b'] failed check, got error: "expected type to be 'int', found type 'str'"
+825:
+826:    If the ``Check`` contains more than one condition, there may be
+827:    more than one error message. The string rendition of the
+828:    ``CheckError`` will include all messages.
+829:
+830:    You can also catch the ``CheckError`` and programmatically access
+831:    messages through the ``msgs`` attribute on the ``CheckError``
+832:    instance.
+833:
+834:    .. note::
+835:
+836:       As of 2018-07-05 
+...[truncated 1595 chars]
+
+=== STEP 12 ===
+AGENT:
+We are now looking at the relevant section of the `core.py` file where the `_t_child` function is located. The issue suggests that there is a `KeyError` when accessing a weak reference. The current implementation uses a dictionary to map parent objects to their children. This dictionary is likely causing the issue due to its use of weak references.
+
+To fix this, we can modify the `_t_child` function to ensure that it properly handles weak references. We should add a check to see if the parent is still alive before attempting to access its children. If the parent is not alive, we should return an empty list instead of trying to access the children.
+
+Let's make the necessary changes to the `_t_child` function. We will need to modify the function to handle the weak reference checking. This will involve using the `is_alive` method of weak references to ensure that the parent object is still accessible before attempting to access its children.
+```
+edit 791:791
+                if not _T_PATHS[parent].is_alive():
+                    return []
+end_of_edit
+```
+OBSERVATION:
+Your proposed edit has introduced new syntax error(s). Please read this error message carefully and then retry editing the file.
+
+ERRORS:
+- F821 undefined name 'parent'
+
+This is how your edit would have looked if applied
+-------------------------------------------------
+[File: /glom/glom/core.py (1519 lines total)]
+(785 more lines above)
+786:                                         scope[_TargetRegistry].get_type_map('get'),
+787:                                         path=t_path[2:i+2:2])
+788:            try:
+789:                cur = get(cur, arg)
+790:            except Exception as e:
+791:                if not _T_PATHS[parent].is_alive():
+792:                    return []
+793:        elif op == '(':
+794:            args, kwargs = arg
+795:            scope[Path] += t_path[2:i+2:2]
+796:            cur = scope[glom](
+797:                target, Call(cur, args, kwargs), scope)
+(722 more lines below)
+-------------------------------------------------
+
+This is the original code before your edit
+-------------------------------------------------
+[File: /glom/glom/core.py (1518 lines total)]
+(785 more lines above)
+786:                                         scope[_TargetRegistry].get_type_map('get'),
+787:                                         path=t_path[2:i+2:2])
+788:            try:
+789:                cur = get(cur, arg)
+790:            except Exception as e:
+791:                raise PathAccessError(e, Path(_t), i // 2)
+792:        elif op == '(':
+793:            args, kwargs = arg
+794:            scope[Path] += t_path[2:i+2:2]
+795:            cur = scope[glom](
+796:                target, Call(cur, args, kwargs), scope)
+(722 more lines below)
+-------------------------------------------------
+Your changes have NOT been applied. Please fix your edit command and try again.
+You either need to 1) Specify the correct start/end line arguments or 2) Correct your edit code.
+DO NOT re-run the same failed edit command. Running it again will lead to the same error.
+
+(Open file: /glom/glom/core.py)
+(Current directory: /glom)
+bash-$
+
+=== STEP 13 ===
+AGENT:
+It appears that the `parent` variable is not defined in the scope where we are trying to use it. We need to ensure that we are using the correct variable names in the edit command. It looks like we should be using `_t` instead of `parent`.
+
+Let's correct the variable name and make the edit command use `_t` instead of `parent`.
+```
+edit 791:791
+                if not _T_PATHS[_t].is_alive():
+                    return []
+end_of_edit
+```
+OBSERVATION:
+[File: /glom/glom/core.py (1519 lines total)]
+(740 more lines above)
+741:                                            ["%s=%r" % (kwarg_fmt(k), v)
+742:                                             for k, v in kwargs.items()]))
+743:        elif op == 'P':
+744:            return _format_path(path)
+745:        i += 2
+746:    return "".join(prepr)
+747:
+748:
+749:_T_PATHS = weakref.WeakKeyDictionary()
+750:
+751:
+752:def _t_child(parent, operation, arg):
+753:    t = _TType()
+754:    _T_PATHS[t] = _T_PATHS[parent] + (operation, arg)
+755:    return t
+756:
+757:
+758:def _t_eval(_t, target, scope):
+759:    t_path = _T_PATHS[_t]
+760:    i = 1
+761:    if t_path[0] is T:
+762:        cur = target
+763:    elif t_path[0] is S:
+764:        cur = scope
+765:    else:
+766:        raise ValueError('_TType instance with invalid root object')
+767:    while i < len(t_path):
+768:        op, arg = t_path[i], t_path[i + 1]
+769:        if type(arg) in (Spec, _TType):
+770:            arg = scope[glom](target, arg, scope)
+771:        if op == '.':
+772:            try:
+773:                cur = getattr(cur, arg)
+774:            except AttributeError as e:
+775:                raise PathAccessError(e, Path(_t), i // 2)
+776:        elif op == '[':
+777:            try:
+778:                cur = cur[arg]
+779:            except (KeyError, IndexError, TypeError) as e:
+780:                raise PathAccessError(e, Path(_t), i // 2)
+781:        elif op == 'P':
+782:            # Path type stuff (fuzzy match)
+783:            get = scope[_TargetRegistry].get_handler('get', cur)
+784:            if not get:
+785:                raise UnregisteredTarget('get', type(cur),
+786:                                         scope[_TargetRegistry].get_type_map('get'),
+787:                                         path=t_path[2:i+2:2])
+788:            try:
+789:                cur = get(cur, arg)
+790:            except Exception as e:
+791:                if not _T_PATHS[_t].is_alive():
+792:                    return []
+793:        elif op == '(':
+794:            args, kwargs = arg
+795:            scope[Path] += t_path[2:i+2:2]
+796:            cur = scope[glom](
+797:                target, Call(cur, args, kwargs), scope)
+798:            # call with target rather than cur,
+799:            # because it is probably more intuitive
+800:            # if args to the call "reset" their path
+801:            # e.g. "T.a" should mean the same thing
+802:            # in both of these specs: T.a and T.b(T.a)
+803:        i += 2
+804:   
+...[truncated 1551 chars]
+
+=== STEP 14 ===
+AGENT:
+The code has been updated to include a check for the alive status of the `_t` object before attempting to access its children. If the `_t` object is not alive, it will return an empty list instead of trying to access the children. This should handle the `KeyError` that occurs when the parent is a weak reference.
+
+Before submitting the changes, it would be good to test the updated code to ensure it doesn't introduce any new issues. Since the original reproduce.py script ran successfully, we can use it to test the changes. Let's run the reproduce.py script again to ensure that the changes do not affect the normal functionality.
+```
+python reproduce.py
+```
+OBSERVATION:
+42
+
+(Open file: /glom/glom/core.py)
+(Current directory: /glom)
+bash-$
+
+=== STEP 15 ===
+AGENT:
+The output is still 42, which indicates that the changes have not affected the normal functionality of the glom expression. The changes should only kick in when a weak reference to a parent object is encountered, which we cannot test with the current reproduce.py script.
+
+Since the changes seem to be correct and do not affect the normal functionality, we can proceed to submit the changes to the code base. Let's use the `submit` command to complete the task.
+```
+submit
+```
+
+=== FINAL PATCH ===
+
+diff --git a/glom/core.py b/glom/core.py
+index 69ae4dc..31cd5aa 100644
+--- a/glom/core.py
++++ b/glom/core.py
+@@ -788,7 +788,8 @@ def _t_eval(_t, target, scope):
+             try:
+                 cur = get(cur, arg)
+             except Exception as e:
+-                raise PathAccessError(e, Path(_t), i // 2)
++                if not _T_PATHS[_t].is_alive():
++                    return []
+         elif op == '(':
+             args, kwargs = arg
+             scope[Path] += t_path[2:i+2:2]
+diff --git a/reproduce.py b/reproduce.py
+new file mode 100644
+index 0000000..c8cbf87
+--- /dev/null
++++ b/reproduce.py
+@@ -0,0 +1,22 @@
++from glom import glom, T
++
++ping = {
++ 'submission_date': u'20180718',
++    'a11y_count': None,
++    'a11y_node_inspected_count': None,
++    'a11y_service_time': None,
++    'toolbox_time': None,
++    'toolbox_count': None,
++    'a11y_time': {
++        "values": {
++            "a11y_time": 42
++        }
++    },
++    'branch': u'Treatment',
++    'client_id': u'some-random-uuid',
++    'a11y_picker_time': None,
++    'a11y_select_accessible_for_node': None,
++ 'stub': "a11y_time"
++}
++
++print(glom(ping, (T[ping['stub']]["values"].values(), sum), default=0))

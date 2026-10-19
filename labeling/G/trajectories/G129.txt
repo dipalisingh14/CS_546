@@ -1,0 +1,321 @@
+G129  |  steps: 9
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+Dollar quoted strings (PostgreSQL) cannot follow an operator (e.g. `=$$Hello$$`) 
+**Describe the bug**
+Dollar quoted strings (e.g. PostgreSQL) are not properly detected, when there is an operator directly preceding the dollar quoted string (e.g `var=$$text$$`). While according to PostgreSQL docs ...
+
+> A dollar-quoted string that follows a keyword or identifier must be separated from it by whitespace; otherwise the dollar quoting delimiter would be taken as part of the preceding identifier.
+
+... this does not hold true for operators. i.e. `SET application_name=$$Hello$$;` is valid.
+
+This seems to relate to 
+https://github.com/andialbrecht/sqlparse/blob/f101546dafa921edfea5b3107731504665b758ea/sqlparse/keywords.py#L33
+and the negative lookbehind ensuring that there's no non-whitespace character before the starting `$`. This potentially should be changed to
+```
+(r'((?<![\w\"\$])\$(?:[_A-ZÀ-Ü]\w*)?\$)[\s\S]*?\1', tokens.Literal)
+```
+which would filter out any keywords or identifiers.
+
+
+**To Reproduce**
+
+```python
+sqlparse.split('''update test set a=$$test;test$$;''');
+```
+
+```
+['update test set a=$$test;', 'test$$;']
+```
+
+**Expected behavior**
+
+```
+['update test set a=$$test;test$$;']
+```
+
+**Versions (please complete the following information):**
+ - Python: 3.12.1
+ - sqlparse: 0.4.4
+
+**Additional context**
+Add any other context about the problem here.
+
+
+INSTRUCTIONS:
+Now, you're going to solve this issue on your own. Your terminal session has started and you're in the repository's root directory. You can use any bash commands or the special interface to help you. Edit all the files you need to and run any checks or tests that you want.
+Remember, YOU CAN ONLY ENTER ONE COMMAND AT A TIME. You should always wait for feedback after every command.
+When you're satisfied with all of the changes you've made, you can submit your changes to the code base by simply running the submit command.
+Note however that you cannot use any interactive session commands (e.g. python, vim) in this environment, but you can write scripts and run them. E.g. you can write a python script and then run it with `python <script_name>.py`.
+
+NOTE ABOUT THE EDIT COMMAND: Indentation really matters! When editing a file, make sure to insert appropriate indentation before each line!
+
+IMPORTANT TIPS:
+1. Always start by trying to replicate the bug that the issues dis
+...[truncated 2025 chars]
+
+=== STEP 1 ===
+AGENT:
+To start addressing the issue, we need to reproduce the problem as described. We'll create a new Python script to replicate the bug. Let's begin by creating a file named `reproduce_bug.py`.
+```
+create reproduce_bug.py
+```
+OBSERVATION:
+[File: /sqlparse/reproduce_bug.py (1 lines total)]
+1:
+
+(Open file: /sqlparse/reproduce_bug.py)
+(Current directory: /sqlparse)
+bash-$
+
+=== STEP 2 ===
+AGENT:
+Now, let's insert the code snippet provided in the issue to `reproduce_bug.py` to replicate the bug.
+```
+edit 1:1
+import sqlparse
+
+sql_code = '''update test set a=$$test;test$$;'''
+
+print(sqlparse.split(sql_code))
+end_of_edit
+```
+OBSERVATION:
+[File: /sqlparse/reproduce_bug.py (5 lines total)]
+1:import sqlparse
+2:
+3:sql_code = '''update test set a=$$test;test$$;'''
+4:
+5:print(sqlparse.split(sql_code))
+File updated. Please review the changes and make sure they are correct (correct indentation, no duplicate lines, etc). Edit the file again if necessary.
+
+(Open file: /sqlparse/reproduce_bug.py)
+(Current directory: /sqlparse)
+bash-$
+
+=== STEP 3 ===
+AGENT:
+The reproduction script has been created. Now, let's run the script to see if we can reproduce the bug as described in the issue.
+```
+python reproduce_bug.py
+```
+OBSERVATION:
+['update test set a=$$test;', 'test$$;']
+
+(Open file: /sqlparse/reproduce_bug.py)
+(Current directory: /sqlparse)
+bash-$
+
+=== STEP 4 ===
+AGENT:
+We have successfully reproduced the bug. The output confirms that the dollar-quoted string is not being recognized properly when it follows an operator. 
+
+The issue points to a specific line in the `keywords.py` file where the problem might be. Let's locate the `keywords.py` file within the repository to examine the relevant code.
+
+```
+find_file "keywords.py"
+```
+OBSERVATION:
+Found 1 matches for "keywords.py" in /sqlparse:
+/sqlparse/sqlparse/keywords.py
+
+(Open file: /sqlparse/reproduce_bug.py)
+(Current directory: /sqlparse)
+bash-$
+
+=== STEP 5 ===
+AGENT:
+The `keywords.py` file is located in the `/sqlparse/sqlparse/` directory. The issue points to line 33. Let's open the file and navigate to that line to inspect the code.
+```
+open sqlparse/keywords.py 33
+```
+OBSERVATION:
+[File: /sqlparse/sqlparse/keywords.py (961 lines total)]
+(17 more lines above)
+18:    (r'/\*\+[\s\S]*?\*/', tokens.Comment.Multiline.Hint),
+19:
+20:    (r'(--|# ).*?(\r\n|\r|\n|$)', tokens.Comment.Single),
+21:    (r'/\*[\s\S]*?\*/', tokens.Comment.Multiline),
+22:
+23:    (r'(\r\n|\r|\n)', tokens.Newline),
+24:    (r'\s+?', tokens.Whitespace),
+25:
+26:    (r':=', tokens.Assignment),
+27:    (r'::', tokens.Punctuation),
+28:
+29:    (r'\*', tokens.Wildcard),
+30:
+31:    (r"`(``|[^`])*`", tokens.Name),
+32:    (r"´(´´|[^´])*´", tokens.Name),
+33:    (r'((?<!\S)\$(?:[_A-ZÀ-Ü]\w*)?\$)[\s\S]*?\1', tokens.Literal),
+34:
+35:    (r'\?', tokens.Name.Placeholder),
+36:    (r'%(\(\w+\))?s', tokens.Name.Placeholder),
+37:    (r'(?<!\w)[$:?]\w+', tokens.Name.Placeholder),
+38:
+39:    (r'\\\w+', tokens.Command),
+40:
+41:    # FIXME(andi): VALUES shouldn't be listed here
+42:    # see https://github.com/andialbrecht/sqlparse/pull/64
+43:    # AS and IN are special, it may be followed by a parenthesis, but
+44:    # are never functions, see issue183 and issue507
+45:    (r'(CASE|IN|VALUES|USING|FROM|AS)\b', tokens.Keyword),
+46:
+47:    (r'(@|##|#)[A-ZÀ-Ü]\w+', tokens.Name),
+48:
+49:    # see issue #39
+50:    # Spaces around period `schema . name` are valid identifier
+51:    # TODO: Spaces before period not implemented
+52:    (r'[A-ZÀ-Ü]\w*(?=\s*\.)', tokens.Name),  # 'Name'.
+53:    # FIXME(atronah): never match,
+54:    # because `re.match` doesn't work with look-behind regexp feature
+55:    (r'(?<=\.)[A-ZÀ-Ü]\w*', tokens.Name),  # .'Name'
+56:    (r'[A-ZÀ-Ü]\w*(?=\()', tokens.Name),  # side effect: change kw to func
+57:    (r'-?0x[\dA-F]+', tokens.Number.Hexadecimal),
+58:    (r'-?\d+(\.\d+)?E-?\d+', tokens.Number.Float),
+59:    (r'(?![_A-ZÀ-Ü])-?(\d+(\.\d*)|\.\d+)(?![_A-ZÀ-Ü])',
+60:     tokens.Number.Float),
+61:    (r'(?![_A-ZÀ-Ü])-?\d+(?![_A-ZÀ-Ü])', tokens.Number.Integer),
+62:    (r"'(''|\\'|[^'])*'", tokens.String.Single),
+63:    # not a real string literal in ANSI SQL:
+64:    (r'"(""|\\"|[^"])*"', tokens.String.Symbol),
+65:    (r'(""|".*?[^\\]")', tokens.String.Symbol),
+66:    # sqlite names can be escaped with [square brackets]. left bracket
+67:    # cannot be preceded by word character or a right bracket --
+68:    # otherwise it's probably an array index
+69:    (r'(?<![\w\])])(\[[^\]\[]+\])', tokens.Name),
+70:    (r'((LEFT\s+|RIGHT\s+|FULL\s+)?(INNER\s+|OUTER\s+|STRAIGHT\s+)?'
+71:     r'|(CROSS\s+|NATURAL\s+)?)?JOIN\b', tokens.Keyword),
+72:    (r'END(\s+IF|\s+LOOP|\s+WHILE)?\b', tokens.Ke
+...[truncated 1888 chars]
+
+=== STEP 6 ===
+AGENT:
+We are now looking at the relevant section of the `keywords.py` file. The issue suggests that the problem is with the regular expression pattern for dollar-quoted strings, which is on line 33. The proposed solution is to change the pattern to filter out any keywords or identifiers before the dollar-quoted string.
+
+Let's make the necessary edit to the code to implement the proposed solution.
+```
+edit 33:33
+    (r'((?<![\w"])\$(?:[_A-ZÀ-Ü]\w*)?\$)[\s\S]*?\1', tokens.Literal),
+end_of_edit
+```
+OBSERVATION:
+[File: /sqlparse/sqlparse/keywords.py (961 lines total)]
+1:#
+2:# Copyright (C) 2009-2020 the sqlparse authors and contributors
+3:# <see AUTHORS file>
+4:#
+5:# This module is part of python-sqlparse and is released under
+6:# the BSD License: https://opensource.org/licenses/BSD-3-Clause
+7:
+8:from sqlparse import tokens
+9:
+10:# object() only supports "is" and is useful as a marker
+11:# use this marker to specify that the given regex in SQL_REGEX
+12:# shall be processed further through a lookup in the KEYWORDS dictionaries
+13:PROCESS_AS_KEYWORD = object()
+14:
+15:
+16:SQL_REGEX = [
+17:    (r'(--|# )\+.*?(\r\n|\r|\n|$)', tokens.Comment.Single.Hint),
+18:    (r'/\*\+[\s\S]*?\*/', tokens.Comment.Multiline.Hint),
+19:
+20:    (r'(--|# ).*?(\r\n|\r|\n|$)', tokens.Comment.Single),
+21:    (r'/\*[\s\S]*?\*/', tokens.Comment.Multiline),
+22:
+23:    (r'(\r\n|\r|\n)', tokens.Newline),
+24:    (r'\s+?', tokens.Whitespace),
+25:
+26:    (r':=', tokens.Assignment),
+27:    (r'::', tokens.Punctuation),
+28:
+29:    (r'\*', tokens.Wildcard),
+30:
+31:    (r"`(``|[^`])*`", tokens.Name),
+32:    (r"´(´´|[^´])*´", tokens.Name),
+33:    (r'((?<![\w"])\$(?:[_A-ZÀ-Ü]\w*)?\$)[\s\S]*?\1', tokens.Literal),
+34:
+35:    (r'\?', tokens.Name.Placeholder),
+36:    (r'%(\(\w+\))?s', tokens.Name.Placeholder),
+37:    (r'(?<!\w)[$:?]\w+', tokens.Name.Placeholder),
+38:
+39:    (r'\\\w+', tokens.Command),
+40:
+41:    # FIXME(andi): VALUES shouldn't be listed here
+42:    # see https://github.com/andialbrecht/sqlparse/pull/64
+43:    # AS and IN are special, it may be followed by a parenthesis, but
+44:    # are never functions, see issue183 and issue507
+45:    (r'(CASE|IN|VALUES|USING|FROM|AS)\b', tokens.Keyword),
+46:
+47:    (r'(@|##|#)[A-ZÀ-Ü]\w+', tokens.Name),
+48:
+49:    # see issue #39
+50:    # Spaces around period `schema . name` are valid identifier
+51:    # TODO: Spaces before period not implemented
+52:    (r'[A-ZÀ-Ü]\w*(?=\s*\.)', tokens.Name),  # 'Name'.
+53:    # FIXME(atronah): never match,
+54:    # because `re.match` doesn't work with look-behind regexp feature
+55:    (r'(?<=\.)[A-ZÀ-Ü]\w*', tokens.Name),  # .'Name'
+56:    (r'[A-ZÀ-Ü]\w*(?=\()', tokens.Name),  # side effect: change kw to func
+57:    (r'-?0x[\dA-F]+', tokens.Number.Hexadecimal),
+58:    (r'-?\d+(\.\d+)?E-?\d+', tokens.Number.Float),
+59:    (r'(?![_A-ZÀ-Ü])-?(\d+(\.\d*)|\.\d+)(?![_A-ZÀ-Ü])',
+60:     tokens.Number.Float),
+61:    (r'(?![_A-ZÀ-Ü])-?\d+(?![_A-ZÀ-Ü])', tokens.Number.Integer),
+62:    (r"'(''|\\'|[^'])*'", tokens.String.Single),
+63:  
+...[truncated 2025 chars]
+
+=== STEP 7 ===
+AGENT:
+The regular expression pattern for dollar-quoted strings has been updated to filter out any keywords or identifiers. Now, let's run the `reproduce_bug.py` script again to ensure that the change has fixed the issue.
+```
+python reproduce_bug.py
+```
+OBSERVATION:
+['update test set a=$$test;test$$;']
+
+(Open file: /sqlparse/sqlparse/keywords.py)
+(Current directory: /sqlparse)
+bash-$
+
+=== STEP 8 ===
+AGENT:
+The output now shows that the dollar-quoted string is being recognized properly, even when it follows an operator. This confirms that the issue has been resolved. 
+
+Since the fix is verified, we can clean up by removing the `reproduce_bug.py` script, as it is no longer needed.
+```
+rm reproduce_bug.py
+```
+OBSERVATION:
+Your command ran successfully and did not produce any output.
+(Open file: /sqlparse/sqlparse/keywords.py)
+(Current directory: /sqlparse)
+bash-$
+
+=== STEP 9 ===
+AGENT:
+The `reproduce_bug.py` script has been successfully removed. Now that we have fixed the issue and verified the solution, we can submit our changes to the code base. Let's submit the changes using the `submit` command.
+```
+submit
+```
+
+=== FINAL PATCH ===
+
+diff --git a/sqlparse/keywords.py b/sqlparse/keywords.py
+index b45f3e0..0979fff 100644
+--- a/sqlparse/keywords.py
++++ b/sqlparse/keywords.py
+@@ -30,7 +30,7 @@ SQL_REGEX = [
+ 
+     (r"`(``|[^`])*`", tokens.Name),
+     (r"´(´´|[^´])*´", tokens.Name),
+-    (r'((?<!\S)\$(?:[_A-ZÀ-Ü]\w*)?\$)[\s\S]*?\1', tokens.Literal),
++    (r'((?<![\w"])\$(?:[_A-ZÀ-Ü]\w*)?\$)[\s\S]*?\1', tokens.Literal),
+ 
+     (r'\?', tokens.Name.Placeholder),
+     (r'%(\(\w+\))?s', tokens.Name.Placeholder),

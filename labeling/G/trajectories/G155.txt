@@ -1,0 +1,805 @@
+G155  |  steps: 11
+
+[SYSTEM PROMPT, collapsed]
+
+TASK / OBSERVATION:
+We're currently solving the following issue within our repository. Here's the issue text:
+ISSUE:
+Support ISO time strings
+Currently, we support using `datetime.fromisoformat` and `date.fromisoformat` to check strings for a subset of ISO timestamps and dates. Python 3.7+ also has `time.fromisoformat`, which can validate a subset of ISO time strings.
+
+
+
+INSTRUCTIONS:
+Now, you're going to solve this issue on your own. Your terminal session has started and you're in the repository's root directory. You can use any bash commands or the special interface to help you. Edit all the files you need to and run any checks or tests that you want.
+Remember, YOU CAN ONLY ENTER ONE COMMAND AT A TIME. You should always wait for feedback after every command.
+When you're satisfied with all of the changes you've made, you can submit your changes to the code base by simply running the submit command.
+Note however that you cannot use any interactive session commands (e.g. python, vim) in this environment, but you can write scripts and run them. E.g. you can write a python script and then run it with `python <script_name>.py`.
+
+NOTE ABOUT THE EDIT COMMAND: Indentation really matters! When editing a file, make sure to insert appropriate indentation before each line!
+
+IMPORTANT TIPS:
+1. Always start by trying to replicate the bug that the issues discusses.
+   If the issue includes code for reproducing the bug, we recommend that you re-implement that in your environment, and run it to make sure you can reproduce the bug.
+   Then start trying to fix it.
+   When you think you've fixed the bug, re-run the bug reproduction script to make sure that the bug has indeed been fixed.
+
+   If the bug reproduction script does not print anything when it successfully runs, we recommend adding a print("Script completed successfully, no errors.") command at the end of the file,
+   so that you can be sure that the script indeed ran fine all the way through.
+
+2. If you run a command and it doesn't work, try running a different command. A command that did not work once will not work the second time unless you modify it!
+
+3. If you open a file and need to get to an area around a specific line that is not in the first 100 lines, say line 583, don't just use the scroll_down command multiple times. Instead, use the goto 583 command. It's much quicker.
+
+4. If the bug reproduction script requires inputting/reading a specific file, such as buggy-input.png, and you'd like to understand how to input that fil
+...[truncated 873 chars]
+
+=== STEP 1 ===
+AGENT:
+First, let's locate the file where `datetime.fromisoformat` and `date.fromisoformat` are used to check strings for a subset of ISO timestamps and dates. This will help us understand where we need to add support for `time.fromisoformat`. We can start by searching for `fromisoformat` in the repository to find the relevant file(s).
+
+```
+search_dir "fromisoformat"
+```
+OBSERVATION:
+Found 13 matches for "fromisoformat" in /dataspec:
+/dataspec/src/dataspec/impl.py (4 matches)
+/dataspec/tests/test_dataspec.py (9 matches)
+End of matches for "fromisoformat" in /dataspec
+
+(Open file: n/a)
+(Current directory: /dataspec)
+bash-$
+
+=== STEP 2 ===
+AGENT:
+The search results indicate that `fromisoformat` is used in `src/dataspec/impl.py` and `tests/test_dataspec.py`. Since the issue is about supporting ISO time strings, we should first look at the implementation in `impl.py`. Let's open `src/dataspec/impl.py` to see how `datetime.fromisoformat` and `date.fromisoformat` are used.
+
+```
+open src/dataspec/impl.py
+```
+OBSERVATION:
+[File: /dataspec/src/dataspec/impl.py (1298 lines total)]
+1:import functools
+2:import inspect
+3:import re
+4:import sys
+5:import threading
+6:import uuid
+7:from abc import ABC, abstractmethod
+8:from collections import namedtuple
+9:from datetime import date, datetime, time
+10:from enum import EnumMeta
+11:from itertools import chain
+12:from typing import (
+13:    Any,
+14:    Callable,
+15:    FrozenSet,
+16:    Generic,
+17:    Iterable,
+18:    Iterator,
+19:    List,
+20:    Mapping,
+21:    MutableMapping,
+22:    NamedTuple,
+23:    Optional,
+24:    Sequence,
+25:    Set,
+26:    Tuple,
+27:    Type,
+28:    TypeVar,
+29:    Union,
+30:    cast,
+31:)
+32:
+33:import attr
+34:
+35:T = TypeVar("T")
+36:V = TypeVar("V")
+37:
+38:
+39:class _Invalid:
+40:    pass
+41:
+42:
+43:INVALID = _Invalid()
+44:
+45:
+46:Conformer = Callable[[T], Union[V, _Invalid]]
+47:PredicateFn = Callable[[Any], bool]
+48:ValidatorFn = Callable[[Any], Iterable["ErrorDetails"]]
+49:Tag = str
+50:
+51:SpecPredicate = Union[  # type: ignore
+52:    Mapping[Any, "SpecPredicate"],  # type: ignore
+53:    Tuple["SpecPredicate", ...],  # type: ignore
+54:    List["SpecPredicate"],  # type: ignore
+55:    FrozenSet[Any],
+56:    Set[Any],
+57:    PredicateFn,
+58:    ValidatorFn,
+59:    "Spec",
+60:]
+61:
+62:
+63:NO_ERROR_PATH = object()
+64:
+65:
+66:@attr.s(auto_attribs=True, slots=True)
+67:class ErrorDetails:
+68:    message: str
+69:    pred: SpecPredicate
+70:    value: Any
+71:    via: List[Tag] = attr.ib(factory=list)
+72:    path: List[Any] = attr.ib(factory=list)
+73:
+74:    def with_details(self, tag: Tag, loc: Any = NO_ERROR_PATH) -> "ErrorDetails":
+75:        """
+76:        Add the given tag to the `via` list and add a key path if one is specified by
+77:        the caller.
+78:
+79:        This method mutates the `via` and `path` list attributes directly rather than
+80:        returning a new `ErrorDetails` instance.
+81:        """
+82:        self.via.insert(0, tag)
+83:        if loc is not NO_ERROR_PATH:
+84:            self.path.insert(0, loc)
+85:        return self
+86:
+87:
+88:@attr.s(auto_attribs=True, slots=True)
+89:class ValidationError(Exception):
+90:    errors: Sequence[ErrorDetails]
+91:
+92:
+93:class Spec(ABC):
+94:    @property
+95:    @abstractmethod
+96:    def tag(self) -> Tag:  # pragma: no cover
+97:        """
+98:        Return the tag used to identify this Spec.
+99:
+100:        Tags are useful for debugging and in validation messages.
+(1198 more lines below)
+
+(Open file: /dataspec/src/dataspec/impl.py)
+(Current directory: /
+...[truncated 16 chars]
+
+=== STEP 3 ===
+AGENT:
+The file is quite large, and the `fromisoformat` usage is not visible in the first 100 lines. We should search within this file to locate the `fromisoformat` usage and then navigate to those lines. Let's search for `fromisoformat` in `impl.py`.
+
+```
+search_file "fromisoformat" src/dataspec/impl.py
+```
+OBSERVATION:
+Found 4 matches for "fromisoformat" in /dataspec/src/dataspec/impl.py:
+Line 987:    @register_str_format("iso-date", conformer=date.fromisoformat)
+Line 990:            date.fromisoformat(s)
+Line 998:    @register_str_format("iso-datetime", conformer=datetime.fromisoformat)
+Line 1001:            datetime.fromisoformat(s)
+End of matches for "fromisoformat" in /dataspec/src/dataspec/impl.py
+
+(Open file: /dataspec/src/dataspec/impl.py)
+(Current directory: /dataspec)
+bash-$
+
+=== STEP 4 ===
+AGENT:
+We have found the lines where `date.fromisoformat` and `datetime.fromisoformat` are used. To add support for `time.fromisoformat`, we should create a similar conformer for ISO time strings. Let's navigate to line 987 to see the relevant code for the ISO date conformer.
+
+```
+goto 987
+```
+OBSERVATION:
+[File: /dataspec/src/dataspec/impl.py (1298 lines total)]
+(971 more lines above)
+972:    return create_str_format
+973:
+974:
+975:@register_str_format("uuid", conformer=uuid.UUID)
+976:def _str_is_uuid(s: str) -> Iterator[ErrorDetails]:
+977:    try:
+978:        uuid.UUID(s)
+979:    except ValueError:
+980:        yield ErrorDetails(
+981:            message=f"String does not contain UUID", pred=_str_is_uuid, value=s
+982:        )
+983:
+984:
+985:if sys.version_info >= (3, 7):
+986:
+987:    @register_str_format("iso-date", conformer=date.fromisoformat)
+988:    def _str_is_iso_date(s: str) -> Iterator[ErrorDetails]:
+989:        try:
+990:            date.fromisoformat(s)
+991:        except ValueError:
+992:            yield ErrorDetails(
+993:                message=f"String does not contain ISO formatted date",
+994:                pred=_str_is_iso_date,
+995:                value=s,
+996:            )
+997:
+998:    @register_str_format("iso-datetime", conformer=datetime.fromisoformat)
+999:    def _str_is_iso_datetime(s: str) -> Iterator[ErrorDetails]:
+1000:        try:
+1001:            datetime.fromisoformat(s)
+1002:        except ValueError:
+1003:            yield ErrorDetails(
+1004:                message=f"String does not contain ISO formatted datetime",
+1005:                pred=_str_is_iso_datetime,
+1006:                value=s,
+1007:            )
+1008:
+1009:
+1010:else:
+1011:
+1012:    _ISO_DATE_REGEX = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
+1013:
+1014:    def _str_to_iso_date(s: str) -> Optional[date]:
+1015:        match = re.fullmatch(_ISO_DATE_REGEX, s)
+1016:        if match is not None:
+1017:            year, month, day = tuple(int(match.group(x)) for x in (1, 2, 3))
+1018:            return date(year, month, day)
+1019:        else:
+1020:            return None
+1021:
+1022:    @register_str_format("iso-date", conformer=_str_to_iso_date)
+1023:    def _str_is_iso_date(s: str) -> Iterator[ErrorDetails]:
+1024:        d = _str_to_iso_date(s)
+1025:        if d is None:
+1026:            yield ErrorDetails(
+1027:                message=f"String does not contain ISO formatted date",
+1028:                pred=_str_is_iso_date,
+1029:                value=s,
+1030:            )
+1031:
+1032:
+1033:def _str(  # noqa: MC0001  # pylint: disable=too-many-arguments
+1034:    tag: Optional[Tag] = None,
+1035:    length: Optional[int] = None,
+1036:    minlength: Optional[int] = None,
+1037:    maxlength: Optional[int] = None,
+1038:    regex: Optional[str] = None,
+1039:    format_: Optional[
+...[truncated 1361 chars]
+
+=== STEP 5 ===
+AGENT:
+We can see the conformers for ISO date and ISO datetime strings. To support ISO time strings, we need to add a similar conformer using `time.fromisoformat`. Let's add a new conformer for ISO time strings.
+
+```
+edit 1008:1008
+    @register_str_format("iso-time", conformer=time.fromisoformat)
+    def _str_is_iso_time(s: str) -> Iterator[ErrorDetails]:
+        try:
+            time.fromisoformat(s)
+        except ValueError:
+            yield ErrorDetails(
+                message=f"String does not contain ISO formatted time",
+                pred=_str_is_iso_time,
+                value=s,
+            )
+end_of_edit
+```
+OBSERVATION:
+[File: /dataspec/src/dataspec/impl.py (1307 lines total)]
+(957 more lines above)
+958:    be applied if desired, but may otherwise be ignored."""
+959:    with _STR_FORMAT_LOCK:
+960:        _STR_FORMATS[name] = _StrFormat(validate, conformer=conformer)
+961:
+962:
+963:def register_str_format(
+964:    tag: Tag, conformer: Optional[Conformer] = None
+965:) -> Callable[[Callable], ValidatorFn]:
+966:    """Decorator to register a Validator function as a string format."""
+967:
+968:    def create_str_format(f) -> ValidatorFn:
+969:        register_str_format_spec(tag, ValidatorSpec(tag, f), conformer=conformer)
+970:        return f
+971:
+972:    return create_str_format
+973:
+974:
+975:@register_str_format("uuid", conformer=uuid.UUID)
+976:def _str_is_uuid(s: str) -> Iterator[ErrorDetails]:
+977:    try:
+978:        uuid.UUID(s)
+979:    except ValueError:
+980:        yield ErrorDetails(
+981:            message=f"String does not contain UUID", pred=_str_is_uuid, value=s
+982:        )
+983:
+984:
+985:if sys.version_info >= (3, 7):
+986:
+987:    @register_str_format("iso-date", conformer=date.fromisoformat)
+988:    def _str_is_iso_date(s: str) -> Iterator[ErrorDetails]:
+989:        try:
+990:            date.fromisoformat(s)
+991:        except ValueError:
+992:            yield ErrorDetails(
+993:                message=f"String does not contain ISO formatted date",
+994:                pred=_str_is_iso_date,
+995:                value=s,
+996:            )
+997:
+998:    @register_str_format("iso-datetime", conformer=datetime.fromisoformat)
+999:    def _str_is_iso_datetime(s: str) -> Iterator[ErrorDetails]:
+1000:        try:
+1001:            datetime.fromisoformat(s)
+1002:        except ValueError:
+1003:            yield ErrorDetails(
+1004:                message=f"String does not contain ISO formatted datetime",
+1005:                pred=_str_is_iso_datetime,
+1006:                value=s,
+1007:            )
+1008:    @register_str_format("iso-time", conformer=time.fromisoformat)
+1009:    def _str_is_iso_time(s: str) -> Iterator[ErrorDetails]:
+1010:        try:
+1011:            time.fromisoformat(s)
+1012:        except ValueError:
+1013:            yield ErrorDetails(
+1014:                message=f"String does not contain ISO formatted time",
+1015:                pred=_str_is_iso_time,
+1016:                value=s,
+1017:            )
+1018:
+1019:else:
+1020:
+1021:    _ISO_DATE_REGEX = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
+1022:
+1023:    def _str_to_iso_date(s: str) -> Optional[date]:
+1024
+...[truncated 1608 chars]
+
+=== STEP 6 ===
+AGENT:
+The code has been updated with a conformer for ISO time strings using `time.fromisoformat`. To ensure that this change works as expected, we should create a test case to validate the ISO time string format. Let's look at the test file `tests/test_dataspec.py` to see where we can add a test case for this.
+
+```
+open tests/test_dataspec.py
+```
+OBSERVATION:
+[File: /dataspec/tests/test_dataspec.py (1578 lines total)]
+1:import random
+2:import re
+3:import sys
+4:import uuid
+5:from datetime import date, datetime, time, timezone
+6:from enum import Enum
+7:from typing import Iterator, Optional, Type
+8:
+9:import attr
+10:import pytest
+11:
+12:from dataspec import INVALID, ErrorDetails, Spec, ValidationError, s
+13:from dataspec.impl import PredicateSpec, ValidatorSpec
+14:
+15:
+16:class TestSpecConstructor:
+17:    @pytest.mark.parametrize("v", [None, 5, 3.14, 8j])
+18:    def test_invalid_specs(self, v):
+19:        with pytest.raises(TypeError):
+20:            s(v)
+21:
+22:    def test_spec_with_no_pred(self):
+23:        with pytest.raises(IndexError):
+24:            s("string")
+25:
+26:    def test_validator_spec(self):
+27:        def is_valid(v) -> Iterator[ErrorDetails]:
+28:            if v:
+29:                yield ErrorDetails("This value is invalid", pred=is_valid, value=v)
+30:
+31:        assert isinstance(s(is_valid), ValidatorSpec)
+32:
+33:    def test_predicate_spec(self):
+34:        def is_valid_no_sig(_):
+35:            return True
+36:
+37:        assert isinstance(s(is_valid_no_sig), PredicateSpec)
+38:
+39:        def is_valid(_) -> bool:
+40:            return True
+41:
+42:        assert isinstance(s(is_valid), PredicateSpec)
+43:
+44:
+45:class TestCollSpecValidation:
+46:    @pytest.mark.parametrize(
+47:        "v,path",
+48:        [([[1]], [0]), ([[1, 2, "3"]], [0, 2]), ([[1, 2, 3], [4, "5", 6]], [1, 1])],
+49:    )
+50:    def test_error_details(self, v, path):
+51:        try:
+52:            s([[s.num(min_=0), {"minlength": 3}]]).validate_ex(v)
+53:        except ValidationError as e:
+54:            err = e.errors[0]
+55:            assert path == err.path
+56:
+57:    class TestMinlengthValidation:
+58:        @pytest.fixture
+59:        def minlength_spec(self) -> Spec:
+60:            return s([s.str(format_="uuid"), {"minlength": 3}])
+61:
+62:        @pytest.mark.parametrize("v", [-1, -100])
+63:        def test_min_minlength(self, v):
+64:            with pytest.raises(ValueError):
+65:                s([s.str(format_="uuid"), {"minlength": v}])
+66:
+67:        @pytest.mark.parametrize("v", [-0.5, 0.5, 2.71])
+68:        def test_int_minlength(self, v):
+69:            with pytest.raises(TypeError):
+70:                s([s.str(format_="uuid"), {"minlength": v}])
+71:
+72:        @pytest.mark.parametrize(
+73:            "coll",
+74:            [
+75:                [
+76:                    "a333a14a-a3bd-4100-93bc-4b4ce9a1f8d9",
+77: 
+...[truncated 1114 chars]
+
+=== STEP 7 ===
+AGENT:
+The test file is quite large. To test the ISO time string format, we should look for the test cases related to ISO date and ISO datetime strings and add a similar test for ISO time strings. Since the file is long, we should search for the existing test cases.
+
+```
+search_file "iso-datetime" tests/test_dataspec.py
+```
+OBSERVATION:
+Found 2 matches for "iso-datetime" in /dataspec/tests/test_dataspec.py:
+Line 1389:            return s.str(conform_format="iso-datetime")
+Line 1393:            return s.str(format_="iso-datetime")
+End of matches for "iso-datetime" in /dataspec/tests/test_dataspec.py
+
+(Open file: /dataspec/tests/test_dataspec.py)
+(Current directory: /dataspec)
+bash-$
+
+=== STEP 8 ===
+AGENT:
+We have found the lines where the `iso-datetime` format is tested. We should add a similar test for the `iso-time` format. Let's navigate to line 1389 to see the relevant test code for the ISO datetime format.
+
+```
+goto 1389
+```
+OBSERVATION:
+[File: /dataspec/tests/test_dataspec.py (1578 lines total)]
+(1373 more lines above)
+1374:        )
+1375:        def test_is_not_date_str(self, date_spec: Spec, conforming_date_spec: Spec, v):
+1376:            assert not date_spec.is_valid(v)
+1377:            assert not conforming_date_spec.is_valid(v)
+1378:
+1379:    @pytest.mark.skipif(
+1380:        sys.version_info <= (3, 7), reason="datetime.fromisoformat added in Python 3.7"
+1381:    )
+1382:    class TestISODatetimeFormat:
+1383:        @pytest.fixture
+1384:        def conform(self):
+1385:            return datetime.fromisoformat
+1386:
+1387:        @pytest.fixture
+1388:        def conforming_datetime_spec(self) -> Spec:
+1389:            return s.str(conform_format="iso-datetime")
+1390:
+1391:        @pytest.fixture
+1392:        def datetime_spec(self) -> Spec:
+1393:            return s.str(format_="iso-datetime")
+1394:
+1395:        @pytest.mark.parametrize(
+1396:            "v",
+1397:            [
+1398:                "2019-10-12T18:03:50.617-00:00",
+1399:                "1945-09-02T18:03:50.617-00:00",
+1400:                "1066-10-14T18:03:50.617-00:00",
+1401:                "2019-10-12",
+1402:                "1945-09-02",
+1403:                "1066-10-14",
+1404:            ],
+1405:        )
+1406:        def test_is_datetime_str(
+1407:            self, datetime_spec: Spec, conforming_datetime_spec: Spec, conform, v
+1408:        ):
+1409:            assert datetime_spec.is_valid(v)
+1410:            assert conforming_datetime_spec.is_valid(v)
+1411:            assert conform(v) == conforming_datetime_spec.conform(v)
+1412:
+1413:        @pytest.mark.parametrize(
+1414:            "v",
+1415:            [
+1416:                None,
+1417:                25,
+1418:                3.14,
+1419:                [],
+1420:                set(),
+1421:                "abcdef",
+1422:                "abcdefg",
+1423:                "100017",
+1424:                "10017-383",
+1425:                "1945-9-2",
+1426:                "430-10-02",
+1427:            ],
+1428:        )
+1429:        def test_is_not_datetime_str(
+1430:            self, datetime_spec: Spec, conforming_datetime_spec: Spec, v
+1431:        ):
+1432:            assert not datetime_spec.is_valid(v)
+1433:            assert not conforming_datetime_spec.is_valid(v)
+1434:
+1435:    class TestUUIDFormat:
+1436:        @pytest.fixture
+1437:        def conforming_uuid_spec(self) -> Spec:
+1438:            return s.str(conform_format="uuid")
+1439:
+1440:        @pytest.fixtu
+...[truncated 1542 chars]
+
+=== STEP 9 ===
+AGENT:
+We can see the test cases for the `iso-datetime` format. To test the `iso-time` format, we should create a similar test case. Let's add a new test case for the `iso-time` format.
+
+```
+edit 1435:1435
+    @pytest.mark.skipif(
+        sys.version_info <= (3, 7), reason="time.fromisoformat added in Python 3.7"
+    )
+    class TestISOTimeFormat:
+        @pytest.fixture
+        def conform(self):
+            return time.fromisoformat
+
+        @pytest.fixture
+        def conforming_time_spec(self) -> Spec:
+            return s.str(conform_format="iso-time")
+
+        @pytest.fixture
+        def time_spec(self) -> Spec:
+            return s.str(format_="iso-time")
+
+        @pytest.mark.parametrize(
+            "v",
+            [
+                "18:03:50.617-00:00",
+                "01:02:03.456-05:00",
+                "23:59:59.999-00:00",
+            ],
+        )
+        def test_is_time_str(
+            self, time_spec: Spec, conforming_time_spec: Spec, conform, v
+        ):
+            assert time_spec.is_valid(v)
+            assert conforming_time_spec.is_valid(v)
+            assert conform(v) == conforming_time_spec.conform(v)
+
+        @pytest.mark.parametrize(
+            "v",
+            [
+                None,
+                25,
+                3.14,
+                [],
+                set(),
+                "abcdef",
+                "abcdefg",
+                "100017",
+                "10017-383",
+                "1945-9-2",
+                "430-10-02",
+            ],
+        )
+        def test_is_not_time_str(
+            self, time_spec: Spec, conforming_time_spec: Spec, v
+        ):
+            assert not time_spec.is_valid(v)
+            assert not conforming_time_spec.is_valid(v)
+end_of_edit
+```
+OBSERVATION:
+[File: /dataspec/tests/test_dataspec.py (1629 lines total)]
+(1384 more lines above)
+1385:            return datetime.fromisoformat
+1386:
+1387:        @pytest.fixture
+1388:        def conforming_datetime_spec(self) -> Spec:
+1389:            return s.str(conform_format="iso-datetime")
+1390:
+1391:        @pytest.fixture
+1392:        def datetime_spec(self) -> Spec:
+1393:            return s.str(format_="iso-datetime")
+1394:
+1395:        @pytest.mark.parametrize(
+1396:            "v",
+1397:            [
+1398:                "2019-10-12T18:03:50.617-00:00",
+1399:                "1945-09-02T18:03:50.617-00:00",
+1400:                "1066-10-14T18:03:50.617-00:00",
+1401:                "2019-10-12",
+1402:                "1945-09-02",
+1403:                "1066-10-14",
+1404:            ],
+1405:        )
+1406:        def test_is_datetime_str(
+1407:            self, datetime_spec: Spec, conforming_datetime_spec: Spec, conform, v
+1408:        ):
+1409:            assert datetime_spec.is_valid(v)
+1410:            assert conforming_datetime_spec.is_valid(v)
+1411:            assert conform(v) == conforming_datetime_spec.conform(v)
+1412:
+1413:        @pytest.mark.parametrize(
+1414:            "v",
+1415:            [
+1416:                None,
+1417:                25,
+1418:                3.14,
+1419:                [],
+1420:                set(),
+1421:                "abcdef",
+1422:                "abcdefg",
+1423:                "100017",
+1424:                "10017-383",
+1425:                "1945-9-2",
+1426:                "430-10-02",
+1427:            ],
+1428:        )
+1429:        def test_is_not_datetime_str(
+1430:            self, datetime_spec: Spec, conforming_datetime_spec: Spec, v
+1431:        ):
+1432:            assert not datetime_spec.is_valid(v)
+1433:            assert not conforming_datetime_spec.is_valid(v)
+1434:
+1435:    @pytest.mark.skipif(
+1436:        sys.version_info <= (3, 7), reason="time.fromisoformat added in Python 3.7"
+1437:    )
+1438:    class TestISOTimeFormat:
+1439:        @pytest.fixture
+1440:        def conform(self):
+1441:            return time.fromisoformat
+1442:
+1443:        @pytest.fixture
+1444:        def conforming_time_spec(self) -> Spec:
+1445:            return s.str(conform_format="iso-time")
+1446:
+1447:        @pytest.fixture
+1448:        def time_spec(self) -> Spec:
+1449:            return s.str(format_="iso-time")
+1450:
+1451:        @pytest.mark.parametrize(
+1452:            "v",
+1453:            [
+1454:                "18:03:50
+...[truncated 1270 chars]
+
+=== STEP 10 ===
+AGENT:
+The test case for the `iso-time` format has been added. Now, let's run the test suite to ensure that our changes work as expected and do not break any existing functionality. We can use `pytest` to run the tests.
+
+```
+pytest
+```
+OBSERVATION:
+============================= test session starts ==============================
+platform linux -- Python 3.9.19, pytest-8.3.2, pluggy-1.5.0
+benchmark: 4.0.0 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+Using --randomly-seed=2692660866
+rootdir: /dataspec
+configfile: pyproject.toml
+plugins: mock-3.14.0, bdd-7.2.0, asyncio-0.23.8, hypothesis-6.111.1, benchmark-4.0.0, randomly-3.15.0, requests-mock-1.12.1, cov-5.0.0, xdist-3.6.1
+asyncio: mode=strict
+collected 504 items
+
+tests/test_dataspec.py ................................................. [  9%]
+........................................................................ [ 24%]
+........................................................................ [ 38%]
+........................................................................ [ 52%]
+........................................................................ [ 66%]
+........................................................................ [ 81%]
+........................................................................ [ 95%]
+.......................                                                  [100%]
+
+============================= 504 passed in 1.41s ==============================
+
+(Open file: /dataspec/tests/test_dataspec.py)
+(Current directory: /dataspec)
+bash-$
+
+=== STEP 11 ===
+AGENT:
+All tests have passed successfully, which indicates that our changes work as expected and do not break any existing functionality. Now that we have verified our changes, we can submit them to the code base. Let's submit the changes using the `submit` command.
+
+```
+submit
+```
+
+=== FINAL PATCH ===
+
+diff --git a/src/dataspec/impl.py b/src/dataspec/impl.py
+index 769230e..dbd6683 100644
+--- a/src/dataspec/impl.py
++++ b/src/dataspec/impl.py
+@@ -1005,7 +1005,16 @@ if sys.version_info >= (3, 7):
+                 pred=_str_is_iso_datetime,
+                 value=s,
+             )
+-
++    @register_str_format("iso-time", conformer=time.fromisoformat)
++    def _str_is_iso_time(s: str) -> Iterator[ErrorDetails]:
++        try:
++            time.fromisoformat(s)
++        except ValueError:
++            yield ErrorDetails(
++                message=f"String does not contain ISO formatted time",
++                pred=_str_is_iso_time,
++                value=s,
++            )
+ 
+ else:
+ 
+diff --git a/tests/test_dataspec.py b/tests/test_dataspec.py
+index 77ce686..c64713a 100644
+--- a/tests/test_dataspec.py
++++ b/tests/test_dataspec.py
+@@ -1432,7 +1432,58 @@ class TestStringSpecValidation:
+             assert not datetime_spec.is_valid(v)
+             assert not conforming_datetime_spec.is_valid(v)
+ 
+-    class TestUUIDFormat:
++    @pytest.mark.skipif(
++        sys.version_info <= (3, 7), reason="time.fromisoformat added in Python 3.7"
++    )
++    class TestISOTimeFormat:
++        @pytest.fixture
++        def conform(self):
++            return time.fromisoformat
++
++        @pytest.fixture
++        def conforming_time_spec(self) -> Spec:
++            return s.str(conform_format="iso-time")
++
++        @pytest.fixture
++        def time_spec(self) -> Spec:
++            return s.str(format_="iso-time")
++
++        @pytest.mark.parametrize(
++            "v",
++            [
++                "18:03:50.617-00:00",
++                "01:02:03.456-05:00",
++                "23:59:59.999-00:00",
++            ],
++        )
++        def test_is_time_str(
++            self, time_spec: Spec, conforming_time_spec: Spec, conform, v
++        ):
++            assert time_spec.is_valid(v)
++            assert conforming_time_spec.is_valid(v)
++            assert conform(v) == conforming_time_spec.conform(v)
++
++        @pytest.mark.parametrize(
++            "v",
++            [
++                None,
++                25,
++                3.14,
++                [],
++                set(),
++                "abcdef",
++                "abcdefg",
++                "100017",
++                "10017-383",
++                "1945-9-2",
++                "430-10-02",
++            ],
++        )
++        def test_is_not_time_str(
++            self, time_spec: Spec, conforming_time_spec: Spec, v
++        ):
++            assert not time_spec.is_valid(v)
++            assert not conforming_time_spec.is_valid(v)
+         @pytest.fixture
+         def conforming_uuid_spec(self) -> Spec:
+             return s.str(conform_format="uuid")
