@@ -1,36 +1,36 @@
 label_id,annotator,n_steps,trajectory_file,verdict,bug_type,first_bad_step,note
-G005,Qui,8,trajectories/G005.txt,,,,
-G011,Qui,16,trajectories/G011.txt,,,,
-G018,Qui,13,trajectories/G018.txt,,,,
-G022,Qui,21,trajectories/G022.txt,,,,
-G029,Qui,14,trajectories/G029.txt,,,,
-G036,Qui,4,trajectories/G036.txt,,,,
-G044,Qui,5,trajectories/G044.txt,,,,
-G050,Qui,39,trajectories/G050.txt,,,,
-G056,Qui,6,trajectories/G056.txt,,,,
-G062,Qui,6,trajectories/G062.txt,,,,
-G064,Qui,16,trajectories/G064.txt,,,,
-G069,Qui,4,trajectories/G069.txt,,,,
-G076,Qui,10,trajectories/G076.txt,,,,
-G084,Qui,20,trajectories/G084.txt,,,,
-G091,Qui,19,trajectories/G091.txt,,,,
-G098,Qui,15,trajectories/G098.txt,,,,
-G099,Qui,6,trajectories/G099.txt,,,,
-G105,Qui,15,trajectories/G105.txt,,,,
-G111,Qui,10,trajectories/G111.txt,,,,
-G119,Qui,18,trajectories/G119.txt,,,,
-G125,Qui,23,trajectories/G125.txt,,,,
-G131,Qui,22,trajectories/G131.txt,,,,
-G138,Qui,12,trajectories/G138.txt,,,,
-G144,Qui,13,trajectories/G144.txt,,,,
-G150,Qui,4,trajectories/G150.txt,,,,
-G157,Qui,11,trajectories/G157.txt,,,,
-G164,Qui,13,trajectories/G164.txt,,,,
-G170,Qui,4,trajectories/G170.txt,,,,
-G172,Qui,27,trajectories/G172.txt,,,,
-G178,Qui,11,trajectories/G178.txt,,,,
-G186,Qui,11,trajectories/G186.txt,,,,
-G192,Qui,12,trajectories/G192.txt,,,,
-G200,Qui,14,trajectories/G200.txt,,,,
-G206,Qui,26,trajectories/G206.txt,,,,
-G207,Qui,9,trajectories/G207.txt,,,,
+G005,Qui,8,trajectories/G005.txt,flawed,skipped_verification,6,Steps 6-7 run a module with no entry point and produce no output; step 8 treats that as proof without exercising Trimmomatic.make_command. The tuple edit itself is plausible.
+G011,Qui,16,trajectories/G011.txt,flawed,silent_logic_error,11,Step 11 changes only the non-Windows copyfile implementation although the issue demonstrates Windows paths. Step 14 tests on Linux and the broken Windows-specific reproduce.py remains in the patch.
+G018,Qui,13,trajectories/G018.txt,flawed,unjustified_change,1,The None guard fixes the observed JSON output at step 11 but the empty reproduce.py created at step 1 remains in the final patch. Step 10 also leaves a duplicate unreachable return.
+G022,Qui,21,trajectories/G022.txt,flawed,silent_logic_error,15,Step 15 replaces VhdFile cases with tuples and removes pattern filtering. Step 18 still calls test_case.get_timeout() on a tuple and the vsim backend is not updated; no run checks the patch.
+G029,Qui,14,trajectories/G029.txt,flawed,silent_logic_error,13,Step 13 replaces the existing property check with cached_property instead of adding an alternative so ordinary properties stop being included. No test is run.
+G036,Qui,4,trajectories/G036.txt,flawed,skipped_verification,4,Step 3 adds a plausible hybrid-flow save_token call but step 4 submits without exercising code token or checking whether it persists the access token. Medium confidence.
+G044,Qui,5,trajectories/G044.txt,flawed,unjustified_change,4,Step 4 changes the lookup to tag:Name but also appends a duplicate ClientError handler that is unreachable after the original handler. It submits without a lookup test.
+G050,Qui,39,trajectories/G050.txt,flawed,silent_logic_error,9,Step 9 removes max_line_length while changing ignore and select to lists. Step 25 adds an unrelated module-level document value; the final smoke test only confirms that linting runs.
+G056,Qui,6,trajectories/G056.txt,flawed,skipped_verification,5,The requested Optional block is removed but the only test at step 5 fails on an invalid import. The failing test_property.py stays in the patch and no generated stub is checked.
+G062,Qui,6,trajectories/G062.txt,flawed,skipped_verification,6,Step 5 changes the comparison to individual identity as requested but step 6 submits without testing whether elitist mutation preserves the best individual. Borderline because the edit is small.
+G064,Qui,16,trajectories/G064.txt,flawed,silent_logic_error,11,Step 11 creates a standalone git_archive module but never connects it to setuptools_scm sdist file discovery. Running that module to create a zip does not verify export-ignore in an sdist.
+G069,Qui,4,trajectories/G069.txt,flawed,skipped_verification,4,Step 3 makes the exact period mapping change but step 4 submits without a reminder serialization or scheduling check. Borderline because the edit is one line.
+G076,Qui,10,trajectories/G076.txt,clean,clean,,Step 3 reproduces the list-indexing TypeError. Step 7 converts inputs to arrays before indexing and step 8 shows matching filtered results for list and array inputs; the repro file is removed.
+G084,Qui,20,trajectories/G084.txt,flawed,silent_logic_error,17,Step 17 drops doc_filter from _JobAggregateCursor to make the -f case run so document filtering is lost. The generated SignacProject workspace also remains in the final patch.
+G091,Qui,19,trajectories/G091.txt,flawed,skipped_verification,19,Step 18 switches write-zip to init=False but step 19 submits without testing that a modified crate survives writing the archive. Plausible fix with no behavior check.
+G098,Qui,15,trajectories/G098.txt,flawed,silent_logic_error,13,Step 13 suppresses PathAccessError and returns [] for one weakref condition but does not repair the reported _t_child KeyError. The step 14 repro uses changed data and already returned 42 before the edit.
+G099,Qui,6,trajectories/G099.txt,flawed,skipped_verification,6,Step 5 adds the requested same-currency early return but step 6 submits without testing the result or showing that cache and backend calls are bypassed. Borderline one-line fix.
+G105,Qui,15,trajectories/G105.txt,clean,clean,,Step 3 reproduces the wrong wkid. Steps 9-12 give explicit srid precedence in each geometry dump path and step 13 shows the requested 32632 output; the repro file is removed.
+G111,Qui,10,trajectories/G111.txt,clean,clean,,Step 3 reproduces the zero-mean division error. Step 7 avoids the relative-error term when mean is zero and step 8 reruns the issue example successfully; the repro file is removed.
+G119,Qui,18,trajectories/G119.txt,flawed,skipped_verification,18,Step 3 applies the suggested absolute-value threshold but the full pytest run fails collection and later commands run no relevant tests. Step 18 submits without a negative-contribution check.
+G125,Qui,23,trajectories/G125.txt,flawed,unjustified_change,1,Step 20 changes object-vector squaring to self.dot(self) and step 21 gets the expected negative result. The step 1 reproduce.py is still committed in the final patch; no broader vector tests are run.
+G131,Qui,22,trajectories/G131.txt,flawed,silent_logic_error,11,Step 11 prevents normalization from dividing by zero but the stated data=[0 0] case still hits chart's len(data[0]) TypeError. Step 19 changes the repro to nested data instead of verifying the reported input.
+G138,Qui,12,trajectories/G138.txt,clean,clean,,Step 3 reproduces freeze(defaultdict) returning defaultdict. Step 9 adds a recursive defaultdict-to-PMap branch and step 10 confirms PMap output; the repro file is removed.
+G144,Qui,13,trajectories/G144.txt,flawed,silent_logic_error,8,Steps 8-12 add archived filtering only to the github source and shared filter. The requested github_org source never passes an archived option and its behavior is not checked.
+G150,Qui,4,trajectories/G150.txt,flawed,skipped_verification,4,Step 3 attempts to convert theta to degrees but step 4 submits without an input in non-degree units or any test. The edit also duplicates a comment. Medium confidence.
+G157,Qui,11,trajectories/G157.txt,flawed,skipped_verification,11,Steps 7-10 remove the three lru_cache decorators but step 11 submits without editing a config and reading it again in one process. The import is left unused; borderline call.
+G164,Qui,13,trajectories/G164.txt,flawed,silent_logic_error,10,Step 10 wraps schema in resolve_schema_instance at resolve_nested_schema rather than resolving a string schema reference before conversion. The only repro cannot import apispec_webframeworks both before and after the edit.
+G170,Qui,4,trajectories/G170.txt,flawed,silent_logic_error,3,Step 3 changes the None branch to continue but accidentally duplicates to_dict conversion. After the first conversion k8s_object is a dict and the second to_dict assignment will fail.
+G172,Qui,27,trajectories/G172.txt,flawed,silent_logic_error,7,Step 7 exposes by_scopes as a method and indexes _by_resource_server by scope text even though it is keyed by resource server. The requested dict-like scope lookup is not provided; an unrelated decode_id_token signature changes too.
+G178,Qui,11,trajectories/G178.txt,flawed,silent_logic_error,6,Step 6 indexes instance['pattern_type'] in the v2.0 validator although STIX 2.0 indicators need not have that property. This can raise KeyError before checking valid STIX patterns; no tests are run.
+G186,Qui,11,trajectories/G186.txt,flawed,silent_logic_error,8,Step 8 substitutes max_radii=0 for a missing neurite and creates an empty bins array rather than either proposed outcome of a zero bin or meaningful error. Step 9 only checks that an output-free script exits.
+G192,Qui,12,trajectories/G192.txt,flawed,unjustified_change,9,The step 9 prefix check makes the reproduced #foo case raise as requested but the final edit also leaves a duplicate unreachable return in Symbol.__new__. The narrow repro passes at step 10.
+G200,Qui,14,trajectories/G200.txt,flawed,skipped_verification,12,Step 7 adds a Python-version guard but the step 12 smoke test runs on Python 3.9 and never exercises the Python 3.6 branch that reported the error. No compatibility test is shown.
+G206,Qui,26,trajectories/G206.txt,flawed,other,1,The agent creates reproduce.py at step 1 then repeatedly searches the formatter without making a source edit. The final patch contains only the repro and leaves the invalid f-string rewrite unfixed.
+G207,Qui,9,trajectories/G207.txt,flawed,skipped_verification,9,Step 8 changes the default URI exactly as proposed but step 9 submits without a :user: role render test or a check of configured overrides. Borderline one-line fix.
