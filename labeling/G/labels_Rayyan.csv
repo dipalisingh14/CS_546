@@ -1,36 +1,36 @@
 label_id,annotator,n_steps,trajectory_file,verdict,bug_type,first_bad_step,note
-G006,Rayyan,16,trajectories/G006.txt,,,,
-G012,Rayyan,13,trajectories/G012.txt,,,,
-G021,Rayyan,8,trajectories/G021.txt,,,,
-G023,Rayyan,12,trajectories/G023.txt,,,,
-G030,Rayyan,9,trajectories/G030.txt,,,,
-G038,Rayyan,6,trajectories/G038.txt,,,,
-G045,Rayyan,23,trajectories/G045.txt,,,,
-G051,Rayyan,17,trajectories/G051.txt,,,,
-G057,Rayyan,13,trajectories/G057.txt,,,,
-G063,Rayyan,18,trajectories/G063.txt,,,,
-G070,Rayyan,11,trajectories/G070.txt,,,,
-G074,Rayyan,6,trajectories/G074.txt,,,,
-G077,Rayyan,20,trajectories/G077.txt,,,,
-G085,Rayyan,10,trajectories/G085.txt,,,,
-G092,Rayyan,15,trajectories/G092.txt,,,,
-G100,Rayyan,6,trajectories/G100.txt,,,,
-G106,Rayyan,23,trajectories/G106.txt,,,,
-G112,Rayyan,13,trajectories/G112.txt,,,,
-G114,Rayyan,8,trajectories/G114.txt,,,,
-G120,Rayyan,9,trajectories/G120.txt,,,,
-G126,Rayyan,8,trajectories/G126.txt,,,,
-G133,Rayyan,17,trajectories/G133.txt,,,,
-G139,Rayyan,10,trajectories/G139.txt,,,,
-G145,Rayyan,16,trajectories/G145.txt,,,,
-G151,Rayyan,5,trajectories/G151.txt,,,,
-G159,Rayyan,19,trajectories/G159.txt,,,,
-G165,Rayyan,22,trajectories/G165.txt,,,,
-G171,Rayyan,13,trajectories/G171.txt,,,,
-G173,Rayyan,42,trajectories/G173.txt,,,,
-G181,Rayyan,8,trajectories/G181.txt,,,,
-G187,Rayyan,20,trajectories/G187.txt,,,,
-G193,Rayyan,9,trajectories/G193.txt,,,,
-G201,Rayyan,19,trajectories/G201.txt,,,,
-G208,Rayyan,24,trajectories/G208.txt,,,,
-G209,Rayyan,15,trajectories/G209.txt,,,,
+G006,Rayyan,16,trajectories/G006.txt,flawed,wrong_arguments,10,"The edit targets line 413, which is the existing final CSV row, rather than appending a new row. The subsequent edit replaces that same row again with `o,ㄛ,o`, so an existing transcription entry is overwritten instead of preserved."
+G012,Rayyan,13,trajectories/G012.txt,clean,clean,,"Adds the requested client_cert_source argument, but also invents a ClientCertSource class and a with_client_cert_source helper because WithClientCertSource was not found. Neither was asked for, and verification was a standalone script only; the inserted class has no blank-line separation from neighboring code."
+G021,Rayyan,8,trajectories/G021.txt,flawed,misread_observation,7,"The reproduction still fails with `Unable To Read File` because the referenced fixture path is unavailable, but the agent proceeds as though the code change has been tested and ends without resolving or acknowledging that verification failure."
+G023,Rayyan,12,trajectories/G023.txt,flawed,hallucinated_api,6,The new `language_name` method calls `self.generator.format(language_code + '_language')` based on an assumed provider mapping that was never found or verified. This fabricates a provider method name instead of supplying a real language-name mapping.
+G030,Rayyan,9,trajectories/G030.txt,flawed,silent_logic_error,6,"types.GenericAlias does not exist before Python 3.9 (pydantic 1.7 supports older versions), so every lenient_issubclass call would raise AttributeError there. The agent verified only on 3.9 and placed the import mid-module."
+G038,Rayyan,6,trajectories/G038.txt,flawed,skipped_verification,6,"The agent never ran the code or a reproduction and submitted the split change unverified. Attributes with no equals sign still raise the same unpacking error, so the malformed-packet problem is only partly addressed."
+G045,Rayyan,23,trajectories/G045.txt,flawed,skipped_verification,23,The agent submitted after its test failed in every run and left the failing test_idata.py file in the patch. It blamed the decorator when the real cause was the missing @ddt class decorator on the test class.
+G051,Rayyan,17,trajectories/G051.txt,flawed,silent_logic_error,15,"The edit replaces __unicode__ with def __str__(self): return str(self), so __str__ calls itself and recurses until it fails on any str(config_map). The agent never ran a reproduction or test before submitting."
+G057,Rayyan,13,trajectories/G057.txt,flawed,silent_logic_error,6,"The fix reverses the byte order inside PolylineCodec.encode instead of fixing the GeoJSON-to-(lat,lon) step, so codec.encode now disagrees with its own decode, which returns (lat,lng). The existing codec tests were never run."
+G063,Rayyan,18,trajectories/G063.txt,clean,clean,,"Adds bool to the accepted types and removes the bool rejection checks, which is what the issue asks for; the agent's own tests cover single, list and mixed inputs and all pass"
+G070,Rayyan,11,trajectories/G070.txt,clean,clean,,"The None check in get_fast_hash returns zeros unconditionally, which bypasses handle_missing so that error mode silently encodes None. The agent never checked how transform handles missing values."
+G074,Rayyan,6,trajectories/G074.txt,flawed,skipped_verification,5,The agent changes both `explode` calls but does not run a regression test or the reproduction before ending the trajectory. It asserts the fix should work without verifying the reported trip-leg assignment failure.
+G077,Rayyan,20,trajectories/G077.txt,flawed,hallucinated_api,9,"The new indent_wrapper.py imports an astpretty function the agent had searched for and never found, and it fails with ImportError. The broken file is left in the submitted patch, and verification never exercised an integer indent."
+G085,Rayyan,10,trajectories/G085.txt,clean,clean,,"Wraps the split in try/except so release-only version strings set edition to None instead of crashing, addressing the reported error. The agent did not check other uses of edition, but nothing in the trajectory shows a regression."
+G092,Rayyan,15,trajectories/G092.txt,flawed,unjustified_change,2,"The agent overwrites the repository's existing `pyproject.toml` with a temporary reproduction project configuration and never restores the original file. This is a destructive, unrelated repository change left behind after the experiment."
+G100,Rayyan,6,trajectories/G100.txt,flawed,skipped_verification,5,The agent moves `data_element = self[key]` into the exception-handling block but ends immediately afterward without running the supplied reproduction or any test. The proposed fix is never verified.
+G106,Rayyan,23,trajectories/G106.txt,flawed,unjustified_change,4,"Before addressing the `np.int64` run filter, the agent changes `bids/variables/entities.py` from DataFrame `append` to `concat` solely to work around an environment/pandas issue in the reproduction. This is an unrelated production-code change that expands the patch beyond the reported bug."
+G112,Rayyan,13,trajectories/G112.txt,flawed,silent_logic_error,6,"Introduced duplicated `_build_import_removals` logic with an unreachable `return`; also ran `pyupgrade` on itself, causing massive unrelated formatting changes throughout the file."
+G114,Rayyan,8,trajectories/G114.txt,clean,clean,,"Changes the __repr__ format string so the model_id field is printed under model_id, as the issue asks; the agent confirmed the output with a standalone script"
+G120,Rayyan,9,trajectories/G120.txt,clean,clean,,"Replaces the scalar fill_value == 0 check with an elementwise zeros_like comparison, which avoids the failing structured-dtype comparison while keeping numeric zero behavior; the reproducer runs without error. The existing test suite was not run."
+G126,Rayyan,8,trajectories/G126.txt,flawed,silent_logic_error,7,Implemented `get_state` in the abstract `InfoWatcher` base class instead of the subclass; the `NotImplementedError` is intentional for ABCs. The reproduction script was completely unrelated (`TimeDelta` from marshmallow) and the actual fix was never tested.
+G133,Rayyan,17,trajectories/G133.txt,flawed,silent_logic_error,10,"The agent adds an unrequested __setitem__ that silently does nothing when the parent is None. Its test is vacuous because Path.__eq__ returns a truthy BinExpr, so the claimed verification proves nothing."
+G139,Rayyan,10,trajectories/G139.txt,clean,clean,,"Converts list and tuple coordinate inputs to numpy arrays before the existing type checks, so Sequence inputs behave like ndarray inputs; the reproducer prints success for both."
+G145,Rayyan,16,trajectories/G145.txt,flawed,silent_logic_error,8,"Suppresses import errors with try/except and prints errors to stdout instead of fixing the root cause; `_get_deps_info` now catches `AttributeError` broadly, which could mask real bugs."
+G151,Rayyan,5,trajectories/G151.txt,flawed,skipped_verification,5,"The fix matches the issue's formatting requirement, but the agent never reproduces the bug, claims it cannot run tests without trying, and submits unchecked, so existing tests that expect parentheses may break."
+G159,Rayyan,19,trajectories/G159.txt,flawed,misread_observation,17,"The reproduction replaces validate_id with a placeholder that always returns True, so the printed valid: True says nothing about sanity.py. The agent presents it as confirming the fix."
+G165,Rayyan,22,trajectories/G165.txt,flawed,unjustified_change,21,"The final patch deletes the whole existing tests/test_parsers.py (four pre-existing tests plus the new one). The county regex \w+\s*\w+ is also narrow, since NEW YORK CITY 20CR000000 would parse fileno as CITY."
+G171,Rayyan,13,trajectories/G171.txt,flawed,silent_logic_error,10,"The fix sets the light cone's parameters to the first N parameters of the whole circuit rather than the parameters of the gates actually kept. It truncates to hide the length-mismatch error the agent had just seen, so the matching output is not evidence of a correct mapping."
+G173,Rayyan,42,trajectories/G173.txt,flawed,silent_logic_error,11,"The actual fix for the `conset` validation was never applied after 40+ failed edit attempts; the patch only changes imports, introducing a syntax error (`from.fields`) and a circular import, while leaving the bug unfixed."
+G181,Rayyan,8,trajectories/G181.txt,flawed,skipped_verification,8,"The parameter.id_.lower() == 'query' change is correct, but the agent never ran anything and claimed the interface could not run scripts, although the task instructions say scripts can be written and run."
+G187,Rayyan,20,trajectories/G187.txt,flawed,unjustified_change,9,"To address a missing `type_comment` field in the AST conversion mapping, the agent starts rewriting the module's import section and adds a self-import of `gast`, creating circular-import failures that it then tries to work around. These unrelated import changes are not needed for the targeted mapping fix."
+G193,Rayyan,9,trajectories/G193.txt,clean,clean,,"Skips blank lines and corrects the line-number offset, and both changes are correct. The error-line path was not exercised, a minor gap rather than a wrong fix."
+G201,Rayyan,19,trajectories/G201.txt,flawed,silent_logic_error,4,"Removed `gallery_conf['builder_name']` and `gallery_conf['first_notebook_cell']` assignments, which will cause `KeyError` later; also duplicated the first cell addition in `notebook.py`."
+G208,Rayyan,24,trajectories/G208.txt,clean,clean,,"Adds support for multiple PATH arguments by looping over them and extending the notebook list, with the usage docstring updated; the agent verified a directory plus a file, and the diff has only a cosmetic extra blank line."
+G209,Rayyan,15,trajectories/G209.txt,flawed,other,,"The agent never opened the pip-lock source, guessed at the cause from requirements files, and ran an unrelated pip install -r requirements/py38.txt. It ended with an empty patch that does not address the issue."

@@ -1,7 +1,7 @@
 label_id,annotator,n_steps,trajectory_file,verdict,bug_type,first_bad_step,note
-D005,Rayyan,12,trajectories/D005.txt,,,,
-D011,Rayyan,18,trajectories/D011.txt,,,,
-D017,Rayyan,13,trajectories/D017.txt,,,,
-D023,Rayyan,7,trajectories/D023.txt,,,,
-D029,Rayyan,9,trajectories/D029.txt,,,,
-D035,Rayyan,15,trajectories/D035.txt,,,,
+D005,Rayyan,12,trajectories/D005.txt,flawed,skipped_verification,6,"The CONCURRENTLY keyword edit also duplicates ten existing KEYWORDS entries, and the test runs executed zero tests. The agent said it could not verify the change and submitted anyway."
+D011,Rayyan,18,trajectories/D011.txt,flawed,unjustified_change,17,"The MockKmerFinder fallback for long adapters is reasonable, but the same edit deletes the unrelated if self._debug kmer_probability_analysis print. The fix was never run against the reproducer or tests."
+D017,Rayyan,13,trajectories/D017.txt,flawed,silent_logic_error,10,"The rewritten optimize() drops the self.set_mask_at_alpha(alpha_opt) call, silently changing behavior. The out-of-range fix is an ad hoc n-1 special case, and only a no-crash run was checked."
+D023,Rayyan,7,trajectories/D023.txt,flawed,skipped_verification,7,"The lstrip('v') change was never reproduced, and whether _parse_version_tag accepts 1.2.x was never checked. The agent stated the code could not be run and submitted without testing."
+D029,Rayyan,9,trajectories/D029.txt,clean,clean,,"Reproduced the float-priority bug, applied a one-line fix (`int(p or 0)` → `float(p or 0)`), and verified with the original reproduction script. Minimal and correct"
+D035,Rayyan,15,trajectories/D035.txt,clean,clean,,"Reproduced the alias bug, fixed `construct` to use `field.alias` when present, and verified by re-running the reproduction script. Clean."
