@@ -1,8 +1,8 @@
 label_id,annotator,n_steps,trajectory_file,verdict,bug_type,first_bad_step,note
-D003,Lucy,16,trajectories/D003.txt,,,,
-D009,Lucy,18,trajectories/D009.txt,,,,
-D015,Lucy,9,trajectories/D015.txt,,,,
-D021,Lucy,10,trajectories/D021.txt,,,,
-D027,Lucy,7,trajectories/D027.txt,,,,
-D033,Lucy,9,trajectories/D033.txt,,,,
-D039,Lucy,12,trajectories/D039.txt,,,,
+D003,Lucy,16,trajectories/D003.txt,flawed,silent_logic_error,12,"Step 12 misdiagnoses missing wrapper attribute and plans default; step 13 hasattr guard hardcodes ('utf-8','certain') in vendored html5lib instead of delegating; no tests."
+D009,Lucy,18,trajectories/D009.txt,flawed,silent_logic_error,11,"Hardcodes closed_captions='cc' for any value instead of adding it to remove_quotes_parser; step 4 wrong path self-corrected, not counted."
+D015,Lucy,9,trajectories/D015.txt,flawed,wrong_arguments,7,"Step 7 replaces only lines 2013:2019 with a fragment beginning at an orphaned dictionary entry, causing an IndentationError. Step 8 repairs syntax but appends a second get_group_users definition instead of replacing the old one. Step 9 submits without running pagination checks, asserting without evidence that code cannot be run."
+D021,Lucy,10,trajectories/D021.txt,clean,clean,,"Reproduces missing observer output at step 3, prioritizes is_future before Iterable at step 7, and reruns the same example at step 8 with 'Recieve 11'. The extra unreachable return is redundant but does not alter behavior; no substantive flaw is shown."
+D027,Lucy,7,trajectories/D027.txt,clean,clean,,"Step 2 changes the nested call from serialize(attr, obj) to _serialize(value, attr, obj), directly addressing the lost value. Steps 4-5 run a serialization smoke check successfully. The check does not distinguish a supplied value from obj[attr], so regression coverage is limited, but no actual incorrect action or patch is demonstrated."
+D033,Lucy,9,trajectories/D033.txt,flawed,silent_logic_error,8,"Regex pasted into non-raw quoted string (\b breaks, quotes break import), fails on List fields, ignores pydantic v1; step 1 probe not counted."
+D039,Lucy,12,trajectories/D039.txt,flawed,wrong_arguments,4,"Step 4 passes the pydantic directory to search_file, which requires a file and reports an error; step 5 corrects this. Step 7 also navigates to the __all__ entry rather than the class definition. The final equality implementation is reasonable, and the original failing assertion passes at step 11, but the earlier tool misuse is a demonstrated step-level flaw."
