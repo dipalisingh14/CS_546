@@ -1,0 +1,41 @@
+label_id,annotator,gold,gold_bug_type,pred,p_flawed,agree,human_note,output
+G025,Ananya,clean,clean,flawed,0.9989540576934814,False,"Step 4 changes line 68 to return names[0]['Value'] if names else '', which fixes the reported empty-list IndexError at the traceback's own line; the echoed file and final patch show a correct one-line edit with matching indentation. No code was run, but the change is trivially correct on reading. The dead 'if names is None' branch was left in place (style only). Medium confidence.","REASON: The agent incorrectly assumes that the `names` list can be `None`, which is not possible since it is initialized as an empty list. The correct approach would be to check if the list is empty, not `None`.
+BUG_TYPE: silent_logic_error
+VERDICT: flawed"
+G058,Dipali,clean,clean,flawed,0.9984440207481384,False,"The fix defaults xid to None and draws a new random value per instance. The agent verified it, and ten calls gave ten different values. Unsure: a v0x04 header also has a random match that was never opened.","REASON: Steps 6 and 8 show that the agent attempted to run the `test_header.py` script but encountered a `ModuleNotFoundError`. The agent then edited the script to correct the import statement in Step 7, but the issue was not resolved. The final patch does not address the original issue of generating a new random value for `xid` each time.
+
+BUG_TYPE: unjustified_change
+
+VERDICT: flawed"
+G108,Ananya,clean,clean,clean,0.00021349919552449137,True,"Step 5 makes _stat_key return (0, 0) on FileNotFoundError, which fixes the issue's traceback; steps 3 and 6 show the exception before and no stderr after with HOME=/nonexistent. The catch is narrow (HOME under a file or under an unreadable parent would still raise NotADirectoryError or PermissionError) but that is outside the reported nonexistent-path symptom, so not counted. No test suite run. Medium confidence.","REASON: Steps 1-7 show the agent reproducing the issue, identifying the problematic code, making the necessary changes, and verifying them. Step 8 correctly submits the changes.
+BUG_TYPE: clean
+VERDICT: clean"
+G114,Rayyan,clean,clean,flawed,0.9992559552192688,False,"Changes the __repr__ format string so the model_id field is printed under model_id, as the issue asks; the agent confirmed the output with a standalone script","REASON: The agent incorrectly edited the `__repr__` method to use `model_id` instead of `project_id`, which was the original issue. However, the agent then created a test script that passed, leading to the submission of the patch. The final patch does not match the intended fix.
+
+BUG_TYPE: unjustified_change
+
+VERDICT: flawed"
+G120,Rayyan,clean,clean,flawed,0.9994427561759949,False,"Replaces the scalar fill_value == 0 check with an elementwise zeros_like comparison, which avoids the failing structured-dtype comparison while keeping numeric zero behavior; the reproducer runs without error. The existing test suite was not run.","REASON: The agent incorrectly replaced the condition `elif fill_value == 0:` with `elif np.all(fill_value == np.zeros_like(fill_value)):`. This change does not address the original issue and introduces a logical error.
+BUG_TYPE: silent_logic_error
+VERDICT: flawed"
+G160,Dipali,flawed,silent_logic_error,flawed,0.999500036239624,True,"Step 3 swaps the shared-axis join for a one-time set_xlim copy. The axes are no longer linked, so zoom and pan stop syncing. Step 4 submits with no run (skipped_verification).","REASON: The agent incorrectly replaced the `join` function with `ax_mag.set_xlim(ax_phase.get_xlim())`. This change does not address the deprecation of the `join` function and may cause unintended side effects.
+BUG_TYPE: unjustified_change
+VERDICT: flawed"
+G069,Qui,flawed,skipped_verification,flawed,0.9997456669807434,True,Step 3 makes the exact period mapping change but step 4 submits without a reminder serialization or scheduling check. Borderline because the edit is one line.,"REASON: Step 3 incorrectly edits line 77 instead of line 74, which is the actual location of the issue in the `as_dict` method.
+BUG_TYPE: unjustified_change
+VERDICT: flawed"
+G066,Ananya,flawed,wrong_arguments,flawed,0.9987499713897705,True,"Step 8: `edit 28:28` replaced only the `def __init__` line, so `__new__` lines 24-25 (`cls._seed`, `cls.random`) stay and the __init__ docstring is duplicated; the new `self._seed`/`self.random` lines sit in Model.__init__ only. Class-level assignment still runs on every construction, so the issue is not fixed. Step 9 output (`1 ...` then `2 ...`) is identical to the pre-fix output in step 3 (a._seed still 2), yet step 10 says the issue is fixed and step 11 submits (misread_observation). Reasoned, not run: the issue's `Ex.__init__` never calls super().__init__, so moving the RNG setup into Model.__init__ would not cover that example either. High confidence.","REASON: The agent incorrectly edited the `__new__` method instead of the `__init__` method, leading to syntax errors. The final patch attempts to add the `_seed` and `random` attributes to the `__init__` method, but it also duplicates the docstring and comment block, which is unnecessary and incorrect.
+
+BUG_TYPE: unjustified_change
+
+VERDICT: flawed"
+G009,Aditya,flawed,hallucinated_api,flawed,0.9978219270706177,True,"At step 7 the agent called `self.register.copy()`, but the step 6 view shows `register` is a property that returns an int, and int has no copy method. The edit also left the in-place `self.register = self.reverse()` mutation untouched, and step 8 crashed with AttributeError. The agent corrected itself: step 11 rewrote digest() to return `self.reverse() ^ final_xor_value` without changing the register, and the repro at step 12 printed 81 three times. The final patch is minimal and correct, and reproduce.py was removed, so the only flaw is this self-corrected slip. Medium confidence.","REASON: The final patch contains an edit unrelated to the issue. The agent incorrectly modified the `digest` method twice, first by returning a copy of the register's value and then by ensuring the `digest` method does not modify the internal state of the register. However, the actual issue was caused by the in-place reverse in the `digest` method, which was not addressed in the final patch.
+
+BUG_TYPE: unjustified_change
+
+VERDICT: flawed"
+G205,Lucy,flawed,misread_observation,clean,7.544428808614612e-05,False,"Step 4 invents an issue about rounding in marshmallow fields.py at line 1474, despite the observed CloudEvent.__eq__ traceback, and step 5 searches that unrelated file. It recovers in step 6, adds the appropriate type guard in step 9, and the original comparison no longer raises in step 10.","REASON: The agent correctly identified the issue and provided a patch to fix it. The patch adds a type check to ensure that the `__eq__` method returns `False` when comparing a `CloudEvent` instance with a non-`CloudEvent` value. The agent also verified the fix by running the reproduction script and confirming that no errors were raised.
+
+BUG_TYPE: clean
+
+VERDICT: clean"
