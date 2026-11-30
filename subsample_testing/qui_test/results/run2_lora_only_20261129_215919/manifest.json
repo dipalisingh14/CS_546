@@ -1,0 +1,88 @@
+{
+  "row_ids": {
+    "train": [
+      27277,
+      46731,
+      4290,
+      19132,
+      18102,
+      76758,
+      6107,
+      32651,
+      3136,
+      45189
+    ],
+    "dev": [
+      44398,
+      28468,
+      68875,
+      23068,
+      61858,
+      71844,
+      69358,
+      15557,
+      11152
+    ],
+    "heldout": [
+      78478,
+      4017,
+      38561,
+      50085,
+      23938,
+      48623,
+      38648,
+      73904,
+      18681,
+      69755,
+      12853,
+      6379,
+      51206,
+      74834,
+      7256,
+      55310,
+      62074,
+      32266,
+      49390,
+      27150
+    ]
+  },
+  "fingerprint": "b4d59c215bd4a998a720ba79787f767a932e1b434c7d17dd6ce64708c513b875",
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "transformers": "4.57.1",
+    "peft": "0.17.1",
+    "datasets": "4.8.5",
+    "bitsandbytes": "0.48.2"
+  },
+  "config": {
+    "MODEL_NAME": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "LOAD_IN_4BIT": true,
+    "MAX_SEQ_LEN": 4096,
+    "MAX_OBS_CHARS": 2000,
+    "PT_VIRTUAL_TOKENS": 64,
+    "PT_LR": 0.01,
+    "PT_EPOCHS": 3,
+    "LORA_R": 16,
+    "LORA_ALPHA": 32,
+    "LORA_DROPOUT": 0.05,
+    "LORA_TARGETS": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "LORA_LAYERS": null,
+    "LORA_LR": 0.0002,
+    "LORA_EPOCHS": 2,
+    "WARM_START_SOFT_PROMPT": false,
+    "SOFT_PROMPT_TRAINABLE_IN_STAGE2": false,
+    "GRAD_ACCUM": 2,
+    "WARMUP_FRAC": 0.05,
+    "SEED": 42
+  },
+  "max_seq_len": 4096,
+  "max_obs_chars": 2000
+}

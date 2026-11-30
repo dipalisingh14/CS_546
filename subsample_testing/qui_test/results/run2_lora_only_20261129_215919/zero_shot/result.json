@@ -1,0 +1,39 @@
+{
+ "arm": "none",
+ "method": "zero_shot",
+ "n": 10,
+ "trainable_params": 0,
+ "dev_nll": 0.9715382531049059,
+ "heldout_nll": 0.959917193094842,
+ "minutes": 0.2,
+ "history": {},
+ "config": {
+  "MODEL_NAME": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "LOAD_IN_4BIT": true,
+  "MAX_SEQ_LEN": 4096,
+  "MAX_OBS_CHARS": 2000,
+  "PT_VIRTUAL_TOKENS": 64,
+  "PT_LR": 0.01,
+  "PT_EPOCHS": 3,
+  "LORA_R": 16,
+  "LORA_ALPHA": 32,
+  "LORA_DROPOUT": 0.05,
+  "LORA_TARGETS": [
+   "q_proj",
+   "k_proj",
+   "v_proj",
+   "o_proj",
+   "gate_proj",
+   "up_proj",
+   "down_proj"
+  ],
+  "LORA_LAYERS": null,
+  "LORA_LR": 0.0002,
+  "LORA_EPOCHS": 2,
+  "WARM_START_SOFT_PROMPT": false,
+  "SOFT_PROMPT_TRAINABLE_IN_STAGE2": false,
+  "GRAD_ACCUM": 2,
+  "WARMUP_FRAC": 0.05,
+  "SEED": 42
+ }
+}

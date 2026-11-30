@@ -1,0 +1,92 @@
+{
+ "arm": "outcome_pilot",
+ "method": "lora",
+ "n": 10,
+ "trainable_params": 18464768,
+ "dev_nll": 0.7595435703148476,
+ "heldout_nll": 0.7454310982896726,
+ "minutes": 0.5,
+ "history": {
+  "loss": [
+   [
+    1,
+    0.8392558395862579
+   ],
+   [
+    2,
+    0.7264949977397919
+   ],
+   [
+    3,
+    0.9045361280441284
+   ],
+   [
+    4,
+    0.8265885710716248
+   ],
+   [
+    5,
+    0.7994956970214844
+   ],
+   [
+    6,
+    0.5602969229221344
+   ],
+   [
+    7,
+    0.5331041216850281
+   ],
+   [
+    8,
+    0.680974930524826
+   ],
+   [
+    9,
+    0.6057235449552536
+   ],
+   [
+    10,
+    0.7416486442089081
+   ]
+  ],
+  "dev_nll": [
+   [
+    1,
+    0.7989132940466825
+   ],
+   [
+    2,
+    0.7595435703148476
+   ]
+  ]
+ },
+ "config": {
+  "MODEL_NAME": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "LOAD_IN_4BIT": true,
+  "MAX_SEQ_LEN": 4096,
+  "MAX_OBS_CHARS": 2000,
+  "PT_VIRTUAL_TOKENS": 64,
+  "PT_LR": 0.01,
+  "PT_EPOCHS": 3,
+  "LORA_R": 16,
+  "LORA_ALPHA": 32,
+  "LORA_DROPOUT": 0.05,
+  "LORA_TARGETS": [
+   "q_proj",
+   "k_proj",
+   "v_proj",
+   "o_proj",
+   "gate_proj",
+   "up_proj",
+   "down_proj"
+  ],
+  "LORA_LAYERS": null,
+  "LORA_LR": 0.0002,
+  "LORA_EPOCHS": 2,
+  "WARM_START_SOFT_PROMPT": false,
+  "SOFT_PROMPT_TRAINABLE_IN_STAGE2": false,
+  "GRAD_ACCUM": 2,
+  "WARMUP_FRAC": 0.05,
+  "SEED": 42
+ }
+}
