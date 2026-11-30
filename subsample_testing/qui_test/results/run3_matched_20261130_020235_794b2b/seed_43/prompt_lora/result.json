@@ -1,0 +1,101 @@
+{
+  "method": "prompt_lora",
+  "seed": 43,
+  "n": 10,
+  "history": {
+    "loss": [
+      [
+        1,
+        0.7698303461074829
+      ],
+      [
+        2,
+        0.9923458099365234
+      ],
+      [
+        3,
+        0.8063072860240936
+      ],
+      [
+        4,
+        0.6661889851093292
+      ],
+      [
+        5,
+        0.8490704894065857
+      ],
+      [
+        6,
+        0.7558784186840057
+      ],
+      [
+        7,
+        0.5278516113758087
+      ],
+      [
+        8,
+        0.7465433180332184
+      ],
+      [
+        9,
+        0.42016156017780304
+      ],
+      [
+        10,
+        0.6304468810558319
+      ]
+    ],
+    "dev_nll": [
+      [
+        1,
+        0.8000267545634157
+      ],
+      [
+        2,
+        0.7680522121900082
+      ]
+    ]
+  },
+  "init_hash": "5ee8a30632bf8357f6f8a03a27791ea09f542d4e92cae9b3ced6f1d2421aa812",
+  "fingerprint": "b4d59c215bd4a998a720ba79787f767a932e1b434c7d17dd6ce64708c513b875",
+  "encoded_fingerprint": "8d749315f82e1c5325930b2824574145ccc0ed0e2aaccb06e2fe5eb6a024d5f2",
+  "config": {
+    "MODEL_NAME": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "LOAD_IN_4BIT": true,
+    "MAX_SEQ_LEN": 4096,
+    "MAX_OBS_CHARS": 2000,
+    "PT_VIRTUAL_TOKENS": 64,
+    "PT_LR": 0.01,
+    "PT_EPOCHS": 3,
+    "LORA_R": 16,
+    "LORA_ALPHA": 32,
+    "LORA_DROPOUT": 0.05,
+    "LORA_TARGETS": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "LORA_LAYERS": null,
+    "LORA_LR": 0.0002,
+    "LORA_EPOCHS": 2,
+    "GRAD_ACCUM": 2,
+    "WARMUP_FRAC": 0.05,
+    "SEED": 43,
+    "PT_INIT_TEXT": "You are an expert software engineer. Explore the repository, find the cause of the bug, edit the code, run the tests and submit a correct patch for the GitHub issue.",
+    "MAX_GRAD_NORM": 1.0,
+    "MODEL_REVISION": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+    "DATASET_REVISION": "68195a1450865274106246d0d0296a1d6807b88e"
+  },
+  "trainable_params": 18464768,
+  "minutes": 0.4029407456833326,
+  "peak_allocated_gb": 5.47219705581665,
+  "peak_reserved_gb": 6.103515625,
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "compute_dtype": "torch.bfloat16",
+  "dev_nll": 0.7680522121900082,
+  "heldout_nll": 0.7517746314317802
+}

@@ -1,0 +1,125 @@
+{
+  "method": "prompt",
+  "seed": 42,
+  "n": 10,
+  "history": {
+    "loss": [
+      [
+        1,
+        0.8389707207679749
+      ],
+      [
+        2,
+        0.72855144739151
+      ],
+      [
+        3,
+        0.956189900636673
+      ],
+      [
+        4,
+        0.9691818654537201
+      ],
+      [
+        5,
+        0.9604951739311218
+      ],
+      [
+        6,
+        0.74415123462677
+      ],
+      [
+        7,
+        0.7234484851360321
+      ],
+      [
+        8,
+        0.9701842665672302
+      ],
+      [
+        9,
+        0.769440770149231
+      ],
+      [
+        10,
+        0.9784334301948547
+      ],
+      [
+        11,
+        0.9164692163467407
+      ],
+      [
+        12,
+        0.6959809362888336
+      ],
+      [
+        13,
+        0.6032113581895828
+      ],
+      [
+        14,
+        0.9090240895748138
+      ],
+      [
+        15,
+        0.8785177171230316
+      ]
+    ],
+    "dev_nll": [
+      [
+        1,
+        0.9357770996223769
+      ],
+      [
+        2,
+        0.9092345158454355
+      ],
+      [
+        3,
+        0.8966117214574494
+      ]
+    ]
+  },
+  "init_hash": null,
+  "fingerprint": "b4d59c215bd4a998a720ba79787f767a932e1b434c7d17dd6ce64708c513b875",
+  "encoded_fingerprint": "8d749315f82e1c5325930b2824574145ccc0ed0e2aaccb06e2fe5eb6a024d5f2",
+  "config": {
+    "MODEL_NAME": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "LOAD_IN_4BIT": true,
+    "MAX_SEQ_LEN": 4096,
+    "MAX_OBS_CHARS": 2000,
+    "PT_VIRTUAL_TOKENS": 64,
+    "PT_LR": 0.01,
+    "PT_EPOCHS": 3,
+    "LORA_R": 16,
+    "LORA_ALPHA": 32,
+    "LORA_DROPOUT": 0.05,
+    "LORA_TARGETS": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "LORA_LAYERS": null,
+    "LORA_LR": 0.0002,
+    "LORA_EPOCHS": 2,
+    "GRAD_ACCUM": 2,
+    "WARMUP_FRAC": 0.05,
+    "SEED": 42,
+    "PT_INIT_TEXT": "You are an expert software engineer. Explore the repository, find the cause of the bug, edit the code, run the tests and submit a correct patch for the GitHub issue.",
+    "MAX_GRAD_NORM": 1.0,
+    "MODEL_REVISION": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+    "DATASET_REVISION": "68195a1450865274106246d0d0296a1d6807b88e"
+  },
+  "trainable_params": 98304,
+  "minutes": 0.34015147384999883,
+  "peak_allocated_gb": 5.197783470153809,
+  "peak_reserved_gb": 5.759765625,
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "compute_dtype": "torch.bfloat16",
+  "dev_nll": 0.8966117214574494,
+  "heldout_nll": 0.8803623032165906
+}
