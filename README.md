@@ -53,8 +53,3 @@ is the run behind every number in the report, with all outputs, training logs an
 Key settings at the top of the notebook: `SMOKE_TEST = False` (set `True` for a 10-example dry run on the 1.5B model),
 `SEEDS = [42]`, `MODEL_SIZE = "7b"`, `MAX_SEQ_LEN = 4096`, `MAX_OBS_CHARS = 2000`, `POOL_PROMPT = "rubric"`. The full
 run took about 2.5 hours on one A10G GPU.
-
-## Not included
-
-Resolve rate (the primary planned metric) was not run: it needs the SWE-agent Docker harness. Trained adapters are not
-committed because of their size.
