@@ -7,6 +7,8 @@ passing trajectory, check how well its verdicts match our hand labels (Experimen
 Qwen2.5-Coder-7B-Instruct on three equal-size data arms: random, outcome-only, and reviewer-filtered (Experiment 2,
 RQ1). The data is [`nebius/SWE-agent-trajectories`](https://huggingface.co/datasets/nebius/SWE-agent-trajectories).
 
+![Overview of the approach: three equal-size training arms drawn from one pool, one fine-tune per arm, compared on held-out repositories; the hand-labeled gold set only checks the reviewer](figs/method_flowchart.png)
+
 ## Where the results are
 
 **[`results_final/team29_reviewer_filtered_sft_executed.ipynb`](results_final/team29_reviewer_filtered_sft_executed.ipynb)**
